@@ -1,0 +1,2163 @@
+<!-- ... existing code ... -->
+  <!-- Viewport & Character Encoding -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kenzo Tools — Digital Studio &amp; Computer Shop Suite</title>
+
+  <!-- Google Fonts: Hind Siliguri, Noto Sans Bengali & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hind Siliguri"', '"Noto Sans Bengali"', '"Inter"', 'sans-serif'],
+            inter: ['"Inter"', '"Hind Siliguri"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              emerald: '#059669',
+              amber: '#d97706',
+              slate: '#0f172a',
+              surface: '#f8fafc',
+            },
+          },
+          boxShadow: {
+            card: '0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+            cardHover: '0 18px 34px -10px rgba(5, 150, 105, 0.2), 0 6px 14px -4px rgba(15, 23, 42, 0.08)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 36s linear infinite;
+    }
+    .marquee-track:hover {
+      animation-play-state: paused;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .live-dot {
+      animation: livePulse 2s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printableReceiptArea, #printableReceiptArea * { visibility: visible; }
+      #printableReceiptArea { position: fixed; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Toast Banner (replaces native alert/confirm) -->
+  <div
+    id="toastBanner"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-slate-900 text-slate-50 px-4 py-3 shadow-xl border border-emerald-500/40 transition-all duration-300 flex items-center gap-3"
+    role="status"
+    aria-live="polite"
+  >
+    <span id="toastIcon" class="text-emerald-400 text-lg font-bold">✓</span>
+    <p id="toastMessage" class="text-sm font-medium leading-snug"></p>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 1. TOP HEADER BAR: KENZO TOOLS BRAND & REAL-TIME CLOCK    -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+    <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-slate-100">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2.5 py-0.5 rounded-full font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+            <span id="liveGreeting">শুভ রাত্রি</span>
+          </span>
+          <span id="liveBanglaClock" class="font-bold text-amber-300 font-inter tracking-wide">সময় লোড হচ্ছে...</span>
+          <span class="text-slate-400 hidden sm:inline">•</span>
+          <span id="liveWeekdayEngDate" class="text-slate-100"></span>
+          <span class="text-slate-400 hidden md:inline">•</span>
+          <span id="liveBanglaDate" class="text-emerald-300 font-medium"></span>
+          <span class="text-slate-400 hidden xl:inline">•</span>
+          <span id="liveHijriDate" class="text-amber-200/90 hidden xl:inline"></span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="#tools-directory" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-emerald-500/25 text-white text-xs font-semibold transition">সকল টুলস</a>
+          <a href="#favorite-tools-section" class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-xs font-semibold transition">ফেভারিট টুলস</a>
+          <a href="#digital-shop-section" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Kenzo শপ</a>
+          <a href="#security-section" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold transition">নিরাপত্তা</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+            <path d="M8 12h8M12 8v8"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 font-inter">Kenzo Tools</span>
+            <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">All-in-One Studio</span>
+          </div>
+          <p class="text-xs text-slate-600 font-medium">Kenzo Tools Digital Studio &amp; Computer Shop • বাংলা ও English</p>
+        </div>
+      </a>
+
+      <nav class="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onclick="openCartModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs sm:text-sm font-bold transition"
+        >
+          <span>🛒</span>
+          <span class="hidden sm:inline">কার্ট / অর্ডার</span>
+          <span id="headerCartCount" class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold font-inter">0</span>
+        </button>
+
+        <a
+          href="#favorite-tools-section"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-semibold transition"
+        >
+          <span>⭐</span>
+          <span>ফেভারিট</span>
+          <span id="headerFavCount" class="px-1.5 py-0.5 rounded-full bg-amber-600 text-white text-xs font-bold font-inter">0</span>
+        </a>
+
+        <a
+          href="#security-section"
+          class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold transition"
+        >
+          <span>🔒</span>
+          <span>Kenzo Privacy</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. HERO BANNER & KENZO DIGITAL PRODUCTS MARQUEE TICKER   -->
+  <!-- ========================================================= -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white">
+    <div class="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-emerald-500/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-amber-500/15 blur-3xl"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 relative z-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-5 text-center lg:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-xs sm:text-sm font-semibold text-emerald-300">
+            <span>⚡</span>
+            <span>Kenzo Tools — সব স্টুডিও, ফর্ম, কনভার্টার, PDF ও শপ টুল লাইভ</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl lg:text-[2.65rem] font-extrabold leading-tight tracking-tight">
+            Kenzo Tools দিয়ে আপনার স্টুডিও হবে স্মার্ট ও প্রফেশনাল
+            <span class="block mt-1.5 bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-200 bg-clip-text text-transparent">
+              সকল টুলস একসাথে ব্যবহার করুন সহজেই
+            </span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-200/90 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+            Kenzo Tools-এ কার্ড জয়েনার/PDF, পাসপোর্ট ও স্ট্যাম্প ফটো লেআউট, ইমেজ ক্রপ/রিসাইজ/কম্প্রেস/BG ক্লিনআপ, বাংলা স্বাক্ষর ও ফন্ট কনভার্টার, QR ও Barcode, সিভি/ইনভয়েস/ক্যাশ মেমো/এফিডেভিট/GD/আবেদন ফর্ম এবং ক্যালকুলেটর—সব টুল সরাসরি ওপেন হয়ে কাজ করে।
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+            <a href="#tools-directory" class="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+              <span>🛠️</span>
+              <span>সকল Kenzo টুলস</span>
+            </a>
+            <button type="button" onclick="openToolModal('nid-joiner')" class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-sm sm:text-base backdrop-blur transition flex items-center gap-2">
+              <span>🪪</span>
+              <span>NID Front-Back Joiner</span>
+            </button>
+            <a href="#digital-shop-section" class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+              <span>🛒</span>
+              <span>Kenzo প্রোডাক্টস</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="rounded-3xl bg-white/10 backdrop-blur-md border border-emerald-400/20 p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <span class="text-sm font-bold text-emerald-300">✨ Kenzo দ্রুত টুলস</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-semibold">All Tools Active</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-left">
+              <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5 hover:border-emerald-400/60 transition cursor-pointer" onclick="openToolModal('nid-joiner')">
+                <div class="text-xl mb-1">🪪</div>
+                <div class="text-sm font-bold text-white">NID Joiner &amp; PDF</div>
+                <div class="text-xs text-slate-300 mt-0.5">ফ্রন্ট-ব্যাক জয়েন ও প্রিন্ট</div>
+              </div>
+              <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5 hover:border-emerald-400/60 transition cursor-pointer" onclick="openToolModal('passport-photo')">
+                <div class="text-xl mb-1">📸</div>
+                <div class="text-sm font-bold text-white">Passport Photo Maker</div>
+                <div class="text-xs text-slate-300 mt-0.5">প্রিন্ট শীট ও ডাউনলোড</div>
+              </div>
+              <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5 hover:border-emerald-400/60 transition cursor-pointer" onclick="openToolModal('cv-maker')">
+                <div class="text-xl mb-1">📄</div>
+                <div class="text-sm font-bold text-white">CV &amp; Biodata Builder</div>
+                <div class="text-xs text-slate-300 mt-0.5">প্রিন্ট ও টেক্সট কপি</div>
+              </div>
+              <div class="rounded-2xl bg-slate-950/65 border border-white/10 p-3.5 hover:border-emerald-400/60 transition cursor-pointer" onclick="openToolModal('bangla-font-converter')">
+                <div class="text-xl mb-1">🔤</div>
+                <div class="text-sm font-bold text-white">বাংলা ফন্ট কনভার্টার</div>
+                <div class="text-xs text-slate-300 mt-0.5">Unicode ↔ বিজয় / ফোনেটিক</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrolling Marquee: Kenzo সেরা প্রিমিয়াম ডিজিটাল প্রোডাক্টস -->
+    <div class="bg-slate-950 border-t border-emerald-500/20 py-2.5 flex items-center overflow-hidden">
+      <div class="shrink-0 z-10 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xs sm:text-sm px-3.5 py-1 ml-3 sm:ml-6 rounded-lg shadow">
+        🔥 Kenzo প্রিমিয়াম প্রোডাক্টস
+      </div>
+      <div class="flex-1 overflow-hidden relative ml-2">
+        <div id="marqueeTrack" class="marquee-track items-center gap-5 text-xs sm:text-sm font-medium text-emerald-100"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. SEARCH BAR, FAVORITE TOOLS & CATEGORIZED SECTIONS      -->
+  <!-- ========================================================= -->
+  <main id="tools-directory" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+    <!-- Search & Quick Filter Bar -->
+    <section class="bg-white rounded-3xl p-4 sm:p-6 shadow-card border border-slate-200">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="relative flex-1">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg pointer-events-none">🔍</span>
+          <input
+            id="toolSearchInput"
+            type="search"
+            placeholder="Kenzo Tools-এ যেকোনো টুল খুঁজুন... যেমন: NID, Passport, Voter, PDF, QR, Barcode, CV, Font, Visa..."
+            class="w-full pl-11 pr-10 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 outline-none text-sm sm:text-base text-slate-800 transition"
+            aria-label="Search Kenzo tools"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            onclick="clearSearch()"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 transition"
+          >
+            মুছুন ✕
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <span class="text-slate-500 font-medium">দ্রুত খুঁজুন:</span>
+          <button type="button" onclick="quickSearch('NID')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold transition">NID / Card</button>
+          <button type="button" onclick="quickSearch('Passport')" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold transition">Passport</button>
+          <button type="button" onclick="quickSearch('PDF')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold transition">PDF &amp; Image</button>
+          <button type="button" onclick="quickSearch('Voter')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold transition">Voter &amp; ফর্ম</button>
+          <button type="button" onclick="quickSearch('Converter')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold transition">Converter</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- My Favorite Tools Section -->
+    <section id="favorite-tools-section" class="bg-gradient-to-br from-amber-50/90 via-white to-emerald-50/50 rounded-3xl p-5 sm:p-6 border border-amber-200/90 shadow-card">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-amber-400/25 border border-amber-300 flex items-center justify-center text-lg">⭐</span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+              <span>Kenzo Favorite Tools</span>
+              <span class="text-sm font-semibold text-amber-800">(আমার পছন্দের টুলস)</span>
+            </h2>
+            <p class="text-xs text-slate-600">যেকোনো টুলের ⭐ আইকনে ক্লিক করে এখানে পিন করুন — ব্রাউজারে সেভ থাকবে।</p>
+          </div>
+        </div>
+        <span id="favBadgeTotal" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold font-inter">0 Saved</span>
+      </div>
+
+      <div id="favoriteToolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+      <div id="emptyFavoritesNote" class="rounded-2xl border border-dashed border-amber-300 bg-white/80 p-6 text-center text-sm text-slate-600">
+        এখনো কোনো টুল ফেভারিটে যুক্ত করা হয়নি। নিচের যেকোনো টুল কার্ডের <strong class="text-amber-600">⭐</strong> বাটনে ক্লিক করলে টুলটি এখানে স্বয়ংক্রিয়ভাবে চলে আসবে।
+      </div>
+    </section>
+
+    <!-- Empty Search State -->
+    <div id="noSearchResultsState" class="hidden rounded-3xl bg-white border border-rose-200 p-10 text-center shadow-card space-y-3">
+      <div class="text-4xl">🔎</div>
+      <h3 class="text-xl font-extrabold text-rose-700 font-inter">Sorry, no tool with this name was found!</h3>
+      <p class="text-sm text-slate-600 max-w-md mx-auto">
+        Kenzo Tools-এ আপনার সার্চ কিওয়ার্ডের সাথে মিলে এমন কোনো টুল পাওয়া যায়নি। অন্য নাম দিয়ে খুঁজুন অথবা সার্চ রিসেট করুন।
+      </p>
+      <button type="button" onclick="clearSearch()" class="mt-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+        সব টুলস আবার দেখুন
+      </button>
+    </div>
+
+    <!-- Categorized Tool Sections (Trending + Sections 1 to 11 from idcardscannerpro.com) -->
+    <div id="categorizedToolsContainer" class="space-y-10"></div>
+
+    <!-- ========================================================= -->
+    <!-- 4. KENZO DIGITAL PRODUCT CATALOG, CART & INSTANT RECEIPT -->
+    <!-- ========================================================= -->
+    <section id="digital-shop-section" class="hidden bg-white rounded-3xl p-5 sm:p-7 border border-stone-200 shadow-card space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-100 pb-4">
+        <div>
+          <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 mb-1.5">
+            Kenzo Online Computer &amp; Studio Shop
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+            Kenzo ডিজিটাল প্রোডাক্টস, কোর্স ও স্টুডিও প্যাক
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            কার্টে যুক্ত করুন, ডিসকাউন্ট হিসাব দেখুন এবং প্রিন্টেবল অর্ডার রিসিট তৈরি করুন।
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onclick="openCartModal()"
+          class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition flex items-center gap-2 self-start sm:self-auto"
+        >
+          <span>🛒</span>
+          <span>কার্ট দেখুন (<span id="shopSectionCartCount" class="font-inter">0</span>)</span>
+        </button>
+      </div>
+
+      <div id="digitalProductsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 5. CLIENT-SIDE PRIVACY & SECURITY SECTION                 -->
+    <!-- ========================================================= -->
+    <section id="security-section" class="rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900 text-white p-6 sm:p-8 shadow-xl border border-emerald-700/30">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-xs font-bold">
+            <span>🛡️</span>
+            <span>Kenzo Tools Client-Side Security &amp; Privacy Guarantee</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">
+            Kenzo Tools-এ আপনার তথ্য সার্ভারে আপলোড হয় না
+          </h2>
+          <p class="text-sm sm:text-base text-slate-100/90 leading-relaxed">
+            কার্ড জয়েনার, পাসপোর্ট/স্ট্যাম্প ফটো শিট, ইমেজ কম্প্রেসর/রিসাইজার/ক্রপার, PDF মেকার, সিভি/ইনভয়েস/ক্যাশ মেমো, আবেদন ফর্ম, ক্যালকুলেটর ও কনভার্টার—সব প্রসেসিং আপনার নিজস্ব ব্রাউজারে সম্পন্ন হয়। কোনো সংবেদনশীল ডকুমেন্ট সার্ভারে সংরক্ষিত হয় না।
+          </p>
+        </div>
+
+        <div class="lg:col-span-4 grid grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-4 text-center">
+            <div class="text-2xl mb-1">💻</div>
+            <div class="text-xs font-bold text-emerald-200">Local Processing</div>
+            <div class="text-[11px] text-slate-200 mt-0.5">ব্রাউজারেই দ্রুত কাজ</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-4 text-center">
+            <div class="text-2xl mb-1">🔐</div>
+            <div class="text-xs font-bold text-emerald-200">Zero Server Store</div>
+            <div class="text-[11px] text-slate-200 mt-0.5">ব্যক্তিগত ফাইল সুরক্ষিত</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-4 text-center">
+            <div class="text-2xl mb-1">📄</div>
+            <div class="text-xs font-bold text-emerald-200">PNG &amp; Print Ready</div>
+            <div class="text-[11px] text-slate-200 mt-0.5">সরাসরি ডাউনলোড ও প্রিন্ট</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-4 text-center">
+            <div class="text-2xl mb-1">🏪</div>
+            <div class="text-xs font-bold text-emerald-200">Kenzo Ready</div>
+            <div class="text-[11px] text-slate-200 mt-0.5">শপ ও স্টুডিওর উপযোগী</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- FOOTER (WITHOUT SOCIAL LINKS / TUTORIAL SECTION)          -->
+  <!-- ========================================================= -->
+  <footer class="bg-slate-950 text-slate-300 border-t border-slate-800 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div class="space-y-2.5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold font-inter">KZ</span>
+          <span class="text-lg font-extrabold text-white font-inter">Kenzo Tools</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+          Kenzo Tools — ডিজিটাল স্টুডিও, ফটোকপি দোকান এবং অনলাইন কম্পিউটার সার্ভিস সেন্টারের দৈনন্দিন কাজ সহজ ও দ্রুত করার স্মার্ট টুলস পোর্টাল।
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="text-sm font-bold text-white uppercase tracking-wider">Kenzo দ্রুত নেভিগেশন</h3>
+        <ul class="space-y-1.5 text-xs sm:text-sm text-slate-400">
+          <li><a href="#tools-directory" class="hover:text-emerald-400 transition">→ সকল Kenzo টুলস</a></li>
+          <li><a href="#favorite-tools-section" class="hover:text-emerald-400 transition">→ Kenzo Favorite Tools</a></li>
+          <li><a href="#digital-shop-section" class="hover:text-emerald-400 transition">→ Kenzo প্রোডাক্টস ও কার্ট</a></li>
+          <li><a href="#security-section" class="hover:text-emerald-400 transition">→ ক্লায়েন্ট-সাইড নিরাপত্তা</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-800/90 py-4 px-4 text-center text-xs text-slate-500">
+      <span id="footerYear">2026</span> Kenzo Tools — Digital Studio &amp; Computer Shop Suite. সর্বস্বত্ব সংরক্ষিত।
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- INTERACTIVE TOOL WORKSPACE MODAL                          -->
+  <!-- ========================================================= -->
+  <div
+    id="toolModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="toolModalTitle"
+  >
+    <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-900 text-white flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="toolModalIcon" class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-xl shrink-0">🛠️</span>
+          <div class="min-w-0">
+            <h3 id="toolModalTitle" class="text-base sm:text-xl font-extrabold truncate">Tool Name</h3>
+            <p id="toolModalSubtitle" class="text-xs text-emerald-200 truncate">Kenzo Studio Tool Workspace</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="toolModalFavBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-amber-400/25 border border-white/20 text-xs font-bold transition"
+          >
+            ⭐ Favorite
+          </button>
+          <button
+            type="button"
+            onclick="closeToolModal()"
+            class="w-9 h-9 rounded-xl bg-white/15 hover:bg-rose-600 text-white font-bold flex items-center justify-center transition"
+            aria-label="Close modal"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="toolModalBody" class="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-slate-50/70"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- CART & INSTANT ORDER RECEIPT MODAL                        -->
+  <!-- ========================================================= -->
+  <div
+    id="cartModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 bg-gradient-to-r from-slate-950 via-emerald-900 to-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold">🛒 Kenzo ডিজিটাল শপ কার্ট ও অর্ডার রিসিট</h3>
+          <p class="text-xs text-emerald-200">পণ্য যোগ-বিয়োগ করুন, ডিসকাউন্ট দেখুন ও রিসিট প্রিন্ট/ডাউনলোড করুন</p>
+        </div>
+        <button type="button" onclick="closeCartModal()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-rose-600 font-bold">✕</button>
+      </div>
+
+      <div id="cartModalBody" class="p-5 overflow-y-auto space-y-5 flex-1 bg-slate-50"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT: COMPLETE WORKING KENZO TOOLS ENGINE           -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      const EN_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const BN_WEEKDAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+      const EN_MONTHS = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December',
+      ];
+      const BN_MONTHS = [
+        'বৈশাখ', 'জ্যৈষ্ঠ', 'আষাঢ়', 'শ্রাবণ', 'ভাদ্র', 'আশ্বিন',
+        'কার্তিক', 'অগ্রহায়ণ', 'পৌষ', 'মাঘ', 'ফাল্গুন', 'চৈত্র',
+      ];
+      const HIJRI_MONTHS = [
+        'মুহররম', 'সফর', 'রবিউল আউয়াল', 'রবিউস সানি', 'জমাদিউল আউয়াল', 'জমাদিউস সানি',
+        'রজব', 'শাবান', 'রমজান', 'শাওয়াল', 'জিলকদ', 'জিলহজ্জ',
+      ];
+
+      function toBnDigits(input) {
+        return String(input ?? '').replace(/[0-9]/g, function (d) {
+          return BN_DIGITS[Number(d)];
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeQuotes(str) {
+        return String(str ?? '')
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'")
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(message, type) {
+        const banner = document.getElementById('toastBanner');
+        const msgEl = document.getElementById('toastMessage');
+        const iconEl = document.getElementById('toastIcon');
+        if (!banner || !msgEl) return;
+        msgEl.textContent = message;
+        if (iconEl) iconEl.textContent = type === 'error' ? '!' : '✓';
+        banner.classList.remove('hidden');
+        clearTimeout(window.__kenzoToastTimer);
+        window.__kenzoToastTimer = setTimeout(function () {
+          banner.classList.add('hidden');
+        }, 3200);
+      }
+
+      function copyTextReliable(text, successMsg) {
+        const val = String(text ?? '');
+        if (!val.trim()) {
+          showToast('কপি করার মতো কোনো টেক্সট নেই।', 'error');
+          return;
+        }
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(val).then(function () {
+              showToast(successMsg || 'ক্লিপবোর্ডে কপি করা হয়েছে!');
+            }).catch(function () {
+              fallbackCopy(val, successMsg);
+            });
+          } else {
+            fallbackCopy(val, successMsg);
+          }
+        } catch (_) {
+          fallbackCopy(val, successMsg);
+        }
+      }
+
+      function fallbackCopy(val, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg || 'ক্লিপবোর্ডে কপি করা হয়েছে!');
+        } catch (_) {
+          showToast('কপি করা সম্ভব হয়নি।', 'error');
+        }
+      }
+
+      // -----------------------------------------------------------
+      // REAL-TIME BANGLA CLOCK & CALENDAR (ENGLISH, BANGLA, HIJRI)
+      // -----------------------------------------------------------
+      function getBanglaCalendarInfo(now) {
+        const year = now.getFullYear();
+        const month = now.getMonth() + 1;
+        const day = now.getDate();
+
+        const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+        const febDays = isLeap ? 29 : 28;
+        const cumDays = [0, 31, 31 + febDays, 62 + febDays, 92 + febDays, 123 + febDays, 154 + febDays, 185 + febDays, 216 + febDays, 246 + febDays, 276 + febDays, 306 + febDays];
+        const doy = cumDays[month - 1] + day;
+
+        // Revised Bangla Calendar anchor: 1 Boishakh = April 14 (day 104 in non-leap, 105 in leap)
+        const boishakhStartDoy = isLeap ? 105 : 104;
+        const bnMonthLengths = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 29 + (isLeap ? 1 : 0), 30];
+
+        let bnYear;
+        let offsetDays;
+        if (doy >= boishakhStartDoy) {
+          bnYear = year - 593;
+          offsetDays = doy - boishakhStartDoy;
+        } else {
+          bnYear = year - 594;
+          const prevLeap = ((year - 1) % 4 === 0 && (year - 1) % 100 !== 0) || (year - 1) % 400 === 0;
+          const prevYearTotal = prevLeap ? 366 : 365;
+          const prevBoishakhDoy = prevLeap ? 105 : 104;
+          offsetDays = (prevYearTotal - prevBoishakhDoy) + doy;
+        }
+
+        let bnMonthIdx = 0;
+        while (bnMonthIdx < 11 && offsetDays >= bnMonthLengths[bnMonthIdx]) {
+          offsetDays -= bnMonthLengths[bnMonthIdx];
+          bnMonthIdx++;
+        }
+        const bnDay = offsetDays + 1;
+
+        return {
+          formatted: toBnDigits(bnDay) + ' ' + BN_MONTHS[bnMonthIdx] + ' ' + toBnDigits(bnYear) + ' বঙ্গাব্দ',
+        };
+      }
+
+      function getHijriCalendarInfo(now) {
+        try {
+          if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+            const parts = new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
+              day: 'numeric',
+              month: 'numeric',
+              year: 'numeric',
+            }).formatToParts(now);
+
+            let hDay = null;
+            let hMonth = null;
+            let hYear = null;
+            parts.forEach(function (p) {
+              if (p.type === 'day') hDay = Number(p.value);
+              if (p.type === 'month') hMonth = Number(p.value);
+              if (p.type === 'year') hYear = Number(p.value);
+            });
+
+            if (hDay && hMonth && hYear && hMonth >= 1 && hMonth <= 12) {
+              return toBnDigits(hDay) + ' ' + HIJRI_MONTHS[hMonth - 1] + ' ' + toBnDigits(hYear) + ' হিজরি';
+            }
+          }
+        } catch (_) {}
+
+        const jd = Math.floor(now.getTime() / 86400000) + 2440587.5;
+        const l = Math.floor(jd - 1948439.5 + 10632);
+        const n = Math.floor((l - 1) / 10631);
+        const remL = l - 10631 * n + 354;
+        const j = Math.floor((10985 - remL) / 5316) * Math.floor((50 * remL) / 17719) + Math.floor(remL / 5670) * Math.floor((43 * remL) / 15238);
+        const remJ = remL - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
+        const m = Math.floor((24 * remJ) / 709);
+        const d = remJ - Math.floor((709 * m) / 24);
+        const y = 30 * n + j - 30;
+        const mSafe = Math.max(1, Math.min(12, m));
+        return toBnDigits(d) + ' ' + HIJRI_MONTHS[mSafe - 1] + ' ' + toBnDigits(y) + ' হিজরি';
+      }
+
+      function updateLiveClockAndCalendars() {
+        const now = new Date();
+        const hour24 = now.getHours();
+        const minutes = now.getMinutes();
+        const seconds = now.getSeconds();
+
+        let greeting = 'শুভ রাত্রি';
+        if (hour24 >= 4 && hour24 < 12) greeting = 'শুভ সকাল';
+        else if (hour24 >= 12 && hour24 < 16) greeting = 'শুভ দুপুর';
+        else if (hour24 >= 16 && hour24 < 18) greeting = 'শুভ বিকাল';
+        else if (hour24 >= 18 && hour24 < 20) greeting = 'শুভ সন্ধ্যা';
+
+        const periodBn = hour24 < 12 ? 'সকাল' : hour24 < 16 ? 'দুপুর' : hour24 < 18 ? 'বিকাল' : hour24 < 20 ? 'সন্ধ্যা' : 'রাত';
+        const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+        const timeStrBn =
+          'এখন সময় ' +
+          periodBn +
+          ' ' +
+          toBnDigits(hour12) +
+          ':' +
+          toBnDigits(String(minutes).padStart(2, '0')) +
+          ':' +
+          toBnDigits(String(seconds).padStart(2, '0')) +
+          ' মিনিট';
+
+        const engDateStr =
+          'আজ - ' +
+          BN_WEEKDAYS[now.getDay()] +
+          ' (' +
+          EN_WEEKDAYS[now.getDay()] +
+          '), ' +
+          toBnDigits(now.getDate()) +
+          ' ' +
+          EN_MONTHS[now.getMonth()] +
+          ' ' +
+          toBnDigits(now.getFullYear());
+
+        const bnDateStr = getBanglaCalendarInfo(now).formatted;
+        const hijriStr = getHijriCalendarInfo(now);
+
+        const gEl = document.getElementById('liveGreeting');
+        const cEl = document.getElementById('liveBanglaClock');
+        const wEl = document.getElementById('liveWeekdayEngDate');
+        const bEl = document.getElementById('liveBanglaDate');
+        const hEl = document.getElementById('liveHijriDate');
+
+        if (gEl) gEl.textContent = greeting;
+        if (cEl) cEl.textContent = timeStrBn;
+        if (wEl) wEl.textContent = engDateStr;
+        if (bEl) bEl.textContent = bnDateStr;
+        if (hEl) hEl.textContent = hijriStr;
+      }
+
+      // -----------------------------------------------------------
+      // KENZO PREMIUM DIGITAL PRODUCTS DATA & CART STATE
+      // -----------------------------------------------------------
+      const DIGITAL_PRODUCTS = [
+        { id: 'prod-1', name: 'Digital Service Server Access', category: 'Server & Access', price: 1200, badge: 'Popular' },
+        { id: 'prod-2', name: 'Updated Voter List Pack', category: 'Database & Forms', price: 650, badge: 'Studio' },
+        { id: 'prod-3', name: 'Bhata Application Form Bundle', category: 'Database & Forms', price: 350, badge: 'Ready Form' },
+        { id: 'prod-4', name: 'Movie Download Server Access', category: 'Media Server', price: 500, badge: 'High Speed' },
+        { id: 'prod-5', name: 'Internet Download Manager Lifetime', category: 'PC Software', price: 850, badge: 'Lifetime' },
+        { id: 'prod-6', name: 'Data Recovery Software Suite', category: 'PC Software', price: 950, badge: 'Pro Tool' },
+        { id: 'prod-7', name: 'AI Voice Writer Software', category: 'AI Studio', price: 1100, badge: 'AI Suite' },
+        { id: 'prod-8', name: 'AI Motion Masterclass Course', category: 'Video Course', price: 1450, badge: 'Course' },
+        { id: 'prod-9', name: 'Excel Master Course', category: 'Office Course', price: 700, badge: 'Course' },
+        { id: 'prod-10', name: 'Excel Shop Management Template', category: 'Business Sheet', price: 550, badge: 'Shop Ready' },
+        { id: 'prod-11', name: 'Civil Engineering Course Pack', category: 'Technical Course', price: 1600, badge: 'Pro Course' },
+        { id: 'prod-12', name: 'E-Return Submission Course', category: 'Tax & Filing', price: 800, badge: 'Updated' },
+        { id: 'prod-13', name: 'POS Billing Software', category: 'Shop Billing', price: 1500, badge: 'Best Seller' },
+        { id: 'prod-14', name: 'DU Meter Network Monitor', category: 'PC Utility', price: 300, badge: 'Utility' },
+        { id: 'prod-15', name: 'PC Games Collection Pack', category: 'Entertainment', price: 600, badge: 'Bundle' },
+        { id: 'prod-16', name: 'Live TV Portal Access', category: 'Media Access', price: 400, badge: 'Live' },
+        { id: 'prod-17', name: 'Mayajal Update Course', category: 'Creative Course', price: 900, badge: 'Course' },
+        { id: 'prod-18', name: 'Copyright Free Maker Software', category: 'Creator Tool', price: 750, badge: 'Creator' },
+        { id: 'prod-19', name: 'Bengali Clock Desktop Widget', category: 'Bangla Utility', price: 250, badge: 'Bangla' },
+        { id: 'prod-20', name: 'AdGuard Premium License', category: 'Privacy & AdBlock', price: 650, badge: 'Ad-Free' },
+        { id: 'prod-21', name: 'Antivirus Software Bundle', category: 'Security', price: 750, badge: 'Protected' },
+        { id: 'prod-22', name: 'Premium Ad Blocker Lifetime', category: 'Privacy & AdBlock', price: 550, badge: 'Lifetime' },
+        { id: 'prod-23', name: 'Adobe Master Collection', category: 'Design Suite', price: 1800, badge: 'Master Pack' },
+        { id: 'prod-24', name: 'Photoshop Premium Pack', category: 'Design Suite', price: 950, badge: 'Studio' },
+        { id: 'prod-25', name: 'Digital Business Course', category: 'Business Course', price: 1250, badge: 'Course' },
+        { id: 'prod-26', name: 'Graphic Design Course', category: 'Design Course', price: 1150, badge: 'Course' },
+        { id: 'prod-27', name: 'Visa Processing Course', category: 'Travel & Visa', price: 1350, badge: 'Guide' },
+        { id: 'prod-28', name: 'Graphics and Word Files Bundle', category: 'Print Assets', price: 500, badge: 'Print Ready' },
+        { id: 'prod-29', name: 'Windows Professional License', category: 'OS License', price: 1400, badge: 'Pro' },
+        { id: 'prod-30', name: 'Microsoft Office 365 Lifetime', category: 'Office Suite', price: 1100, badge: 'Lifetime' },
+        { id: 'prod-31', name: 'Genuine Win 11 + Office Pro Combo', category: 'OS + Office', price: 2100, badge: 'Combo' },
+        { id: 'prod-32', name: 'E-GP Tender Dropping Course', category: 'Tender Training', price: 1550, badge: 'Training' },
+        { id: 'prod-33', name: 'Land Surveying Course', category: 'Land & Survey', price: 1200, badge: 'Course' },
+        { id: 'prod-34', name: 'Mobile Graphics Design Pack', category: 'Mobile Design', price: 650, badge: 'Mobile' },
+        { id: 'prod-35', name: 'Mouza Map of Bangladesh Pack', category: 'Land & Survey', price: 950, badge: 'Map Pack' },
+        { id: 'prod-36', name: 'CamScanner Premium', category: 'Mobile Scanner', price: 450, badge: 'Mobile' },
+        { id: 'prod-37', name: 'Remini Premium', category: 'Photo Enhancer', price: 450, badge: 'Photo AI' },
+        { id: 'prod-38', name: 'SnapTube Premium', category: 'Media Tool', price: 350, badge: 'Mobile' },
+        { id: 'prod-39', name: 'Doc Scanner Premium', category: 'Document Scan', price: 450, badge: 'Scanner' },
+        { id: 'prod-40', name: 'CapCut Premium', category: 'Video Editor', price: 550, badge: 'Video' },
+        { id: 'prod-41', name: 'Duolingo Premium', category: 'Learning App', price: 500, badge: 'Learning' },
+        { id: 'prod-42', name: 'VidMate Pro Premium', category: 'Media Tool', price: 350, badge: 'Pro' },
+        { id: 'prod-43', name: 'Eyecon Premium Lifetime', category: 'Caller ID', price: 400, badge: 'Lifetime' },
+        { id: 'prod-44', name: 'YouTube Premium Access', category: 'Media Access', price: 499, badge: 'Ad-Free' },
+        { id: 'prod-45', name: 'Truecaller Premium', category: 'Caller ID', price: 450, badge: 'Premium' },
+        { id: 'prod-46', name: 'CapCut Pro PC', category: 'Desktop Editor', price: 850, badge: 'PC Pro' },
+        { id: 'prod-47', name: 'Bijoy / Vijay Typing Software', category: 'Bangla Typing', price: 400, badge: 'Bangla' },
+        { id: 'prod-48', name: 'SuperCopier Software', category: 'File Transfer', price: 300, badge: 'Fast Copy' },
+        { id: 'prod-49', name: 'Family Card Application Form Pack', category: 'Database & Forms', price: 350, badge: 'Form Pack' },
+      ];
+
+      let cartItems = [];
+      try {
+        const savedCart = JSON.parse(localStorage.getItem('kenzo_cart_v1') || '[]');
+        if (Array.isArray(savedCart)) cartItems = savedCart;
+      } catch (_) {}
+
+      function saveCart() {
+        try {
+          localStorage.setItem('kenzo_cart_v1', JSON.stringify(cartItems));
+        } catch (_) {}
+        updateCartBadges();
+      }
+
+      function updateCartBadges() {
+        const totalQty = cartItems.reduce(function (sum, item) {
+          return sum + (item.qty || 1);
+        }, 0);
+        const hEl = document.getElementById('headerCartCount');
+        const sEl = document.getElementById('shopSectionCartCount');
+        if (hEl) hEl.textContent = String(totalQty);
+        if (sEl) sEl.textContent = String(totalQty);
+      }
+
+      window.addProductToCart = function (prodId) {
+        const prod = DIGITAL_PRODUCTS.find(function (p) { return p.id === prodId; });
+        if (!prod) return;
+        const existing = cartItems.find(function (i) { return i.id === prodId; });
+        if (existing) {
+          existing.qty += 1;
+        } else {
+          cartItems.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+        }
+        saveCart();
+        showToast(prod.name + ' কার্টে যুক্ত হয়েছে!');
+      };
+
+      window.updateCartQty = function (prodId, delta) {
+        const idx = cartItems.findIndex(function (i) { return i.id === prodId; });
+        if (idx === -1) return;
+        cartItems[idx].qty += delta;
+        if (cartItems[idx].qty <= 0) {
+          cartItems.splice(idx, 1);
+        }
+        saveCart();
+        renderCartModalContent();
+      };
+
+      window.clearCartItems = function () {
+        cartItems = [];
+        saveCart();
+        renderCartModalContent();
+        showToast('কার্ট খালি করা হয়েছে।');
+      };
+
+      window.openCartModal = function () {
+        const modal = document.getElementById('cartModal');
+        if (!modal) return;
+        renderCartModalContent();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      };
+
+      window.closeCartModal = function () {
+        const modal = document.getElementById('cartModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      function renderCartModalContent() {
+        const body = document.getElementById('cartModalBody');
+        if (!body) return;
+
+        if (!cartItems.length) {
+          body.innerHTML =
+            '<div class="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-3">' +
+            '<div class="text-4xl">🛒</div>' +
+            '<p class="text-sm font-bold text-slate-800">আপনার Kenzo কার্টে কোনো প্রোডাক্ট নেই।</p>' +
+            '<p class="text-xs text-slate-500">নিচের Kenzo প্রোডাক্ট লিস্ট থেকে যেকোনো আইটেম কার্টে যোগ করুন।</p>' +
+            '</div>';
+          return;
+        }
+
+        const subtotal = cartItems.reduce(function (acc, item) {
+          return acc + item.price * item.qty;
+        }, 0);
+
+        const rowsHtml = cartItems.map(function (item) {
+          return (
+            '<div class="flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-slate-100">' +
+            '<div>' +
+            '<div class="text-sm font-bold text-slate-900">' + escapeHtml(item.name) + '</div>' +
+            '<div class="text-xs text-slate-500 font-inter">৳' + item.price + ' × ' + item.qty + ' = ৳' + (item.price * item.qty) + '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2">' +
+            '<button type="button" onclick="updateCartQty(\'' + escapeQuotes(item.id) + '\', -1)" class="w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold">-</button>' +
+            '<span class="text-sm font-bold font-inter w-6 text-center">' + item.qty + '</span>' +
+            '<button type="button" onclick="updateCartQty(\'' + escapeQuotes(item.id) + '\', 1)" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">+</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        body.innerHTML =
+          '<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-2">' +
+          rowsHtml +
+          '<div class="pt-3 flex items-center justify-between text-base font-extrabold text-slate-900">' +
+          '<span>সর্বমোট (Subtotal)</span>' +
+          '<span id="cartSubtotalDisplay" class="font-inter text-emerald-700">৳' + subtotal + '</span>' +
+          '</div>' +
+          '</div>' +
+          '<div id="printableReceiptArea" class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">' +
+          '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
+          '<div><h4 class="text-sm font-extrabold text-slate-900 font-inter">Kenzo Tools Order Slip</h4><p class="text-xs text-slate-500">Invoice #' + Math.floor(100000 + Math.random() * 900000) + '</p></div>' +
+          '<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Ready</span>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
+          '<div><label class="block font-bold text-slate-700 mb-1">কাস্টমার / শপ নাম</label><input id="orderCustomerName" type="text" placeholder="যেমন: Kenzo Computer Shop" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>' +
+          '<div><label class="block font-bold text-slate-700 mb-1">মোবাইল / নোট</label><input id="orderCustomerPhone" type="text" placeholder="01XXXXXXXXX" class="w-full rounded-xl border border-slate-300 px-3 py-2" /></div>' +
+          '</div>' +
+          '<div class="flex flex-wrap gap-2 pt-2">' +
+          '<button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">🖨️ রিসিট প্রিন্ট করুন</button>' +
+          '<button type="button" onclick="copyOrderSummaryText()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">📋 অর্ডার সামারি কপি</button>' +
+          '<button type="button" onclick="clearCartItems()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">কার্ট ক্লিয়ার</button>' +
+          '</div>' +
+          '</div>';
+      }
+
+      window.copyOrderSummaryText = function () {
+        const cust = (document.getElementById('orderCustomerName') || {}).value || 'Walk-in Client';
+        const phone = (document.getElementById('orderCustomerPhone') || {}).value || 'N/A';
+        const lines = cartItems.map(function (i) {
+          return '- ' + i.name + ' (' + i.qty + ' x ৳' + i.price + ' = ৳' + (i.qty * i.price) + ')';
+        });
+        const total = cartItems.reduce(function (s, i) { return s + i.qty * i.price; }, 0);
+        const summary = 'Kenzo Tools Order\nCustomer: ' + cust + '\nContact: ' + phone + '\n' + lines.join('\n') + '\nTotal: ৳' + total;
+        copyTextReliable(summary, 'অর্ডার সামারি কপি করা হয়েছে!');
+      };
+
+      function renderMarquee() {
+        const track = document.getElementById('marqueeTrack');
+        if (!track) return;
+        const items = DIGITAL_PRODUCTS.map(function (p) {
+          return (
+            '<button type="button" onclick="addProductToCart(\'' + escapeQuotes(p.id) + '\')" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 hover:bg-emerald-500/25 border border-white/10 text-xs whitespace-nowrap transition">' +
+            '<span class="text-emerald-300 font-bold">✦</span>' +
+            '<span>' + escapeHtml(p.name) + '</span>' +
+            '<span class="text-amber-300 font-inter font-bold">৳' + p.price + '</span>' +
+            '</button>'
+          );
+        }).join('');
+        track.innerHTML = items + items;
+      }
+
+      function renderDigitalProductsGrid() {
+        const grid = document.getElementById('digitalProductsGrid');
+        if (!grid) return;
+        grid.innerHTML = DIGITAL_PRODUCTS.map(function (p) {
+          return (
+            '<div class="rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-emerald-400 p-4 shadow-xs hover:shadow-card transition flex flex-col justify-between gap-3">' +
+            '<div class="space-y-1.5">' +
+            '<div class="flex items-center justify-between gap-2">' +
+            '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">' + escapeHtml(p.badge) + '</span>' +
+            '<span class="text-xs text-slate-500 font-inter">' + escapeHtml(p.category) + '</span>' +
+            '</div>' +
+            '<h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">' + escapeHtml(p.name) + '</h3>' +
+            '</div>' +
+            '<div class="flex items-center justify-between pt-2 border-t border-slate-200/70">' +
+            '<span class="text-base font-extrabold text-emerald-700 font-inter">৳' + p.price + '</span>' +
+            '<button type="button" onclick="addProductToCart(\'' + escapeQuotes(p.id) + '\')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">+ কার্টে যোগ</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // -----------------------------------------------------------
+      // ALL TOOLS FROM IDCARDSCANNERPRO.COM (TRENDING + SEC 1-11)
+      // Every single tool has a dedicated mode and working handler
+      // -----------------------------------------------------------
+      const TOOL_SECTIONS = [
+        {
+          id: 'trending',
+          badge: 'TRENDING',
+          title: 'Trending Section (জনপ্রিয় টুলস)',
+          subtitle: 'সবচেয়ে বেশি ব্যবহৃত কুইক ইউটিলিটি ও স্টুডিও টুলস',
+          tools: [
+            { id: 'digital-tasbih', name: 'ডিজিটাল তাসবিহ ও জপমালা', icon: '📿', mode: 'tasbih', desc: 'কাউন্টার, টার্গেট সেট, রিসেট ও লগ সেভ করুন।' },
+            { id: 'voter-slip-maker', name: 'নির্বাচন ভোটার স্লিপ মেকার', icon: '🗳️', mode: 'voter-slip', desc: 'ভোটার স্লিপ তৈরি, প্রিন্ট ও ডাউনলোড করুন।' },
+            { id: 'free-live-tv', name: 'ফ্রি লাইভ টিভি পোর্টাল', icon: '📺', mode: 'live-tv', desc: 'চ্যানেল প্লেলিস্ট লঞ্চার ও কাস্টম স্ট্রিম লিংক প্লেয়ার।' },
+            { id: 'family-card-form', name: 'ফ্যামিলি কার্ড শুমারি ফর্ম-২০২৬', icon: '👨‍👩‍👧‍👦', mode: 'doc-form', formPreset: 'family-card', desc: 'ফ্যামিলি কার্ড শুমারি আবেদন ফর্ম পূরণ ও প্রিন্ট করুন।' },
+            { id: 'smart-voice-writer', name: 'স্মার্ট ভয়েস রাইটার', icon: '🎙️', mode: 'voice-writer', desc: 'বাংলা/ইংরেজি ভয়েস টাইপিং ও টেক্সট কপি/ডাউনলোড।' },
+            { id: 'studio-photo-db', name: 'স্টুডিও ফটো ও ফাইল ডাটাবেজ', icon: '🗂️', mode: 'studio-db', desc: 'ক্লায়েন্ট ফাইল/ফটো রেকর্ড সংরক্ষণ ও সার্চ করুন।' },
+            { id: 'chatgpt-shortcodes', name: 'চ্যাটজিপিটি মাস্টার শর্টকোড', icon: '🤖', mode: 'prompt-hub', presetTab: 'shortcodes', desc: 'স্টুডিও, অফিস ও লেখার মাস্টার শর্টকোড কপি করুন।' },
+            { id: 'bd-emergency-numbers', name: 'বাংলাদেশ ইমার্জেন্সি নাম্বার', icon: '🚨', mode: 'emergency-bd', desc: '৯৯৯, ফায়ার সার্ভিস, অ্যাম্বুলেন্স ও জরুরি হেল্পলাইন।' },
+          ],
+        },
+        {
+          id: 'sec-1',
+          badge: 'SECTION 01',
+          title: 'Tool section 1 (Popular)',
+          subtitle: 'আইডি কার্ড, পাসপোর্ট, সিভি ও স্টুডিও ফটো লেআউট',
+          tools: [
+            { id: 'nid-joiner', name: 'ID Card Crop to PDF', icon: '🪪', mode: 'card-studio', preset: 'card-pdf', desc: 'কার্ড ক্রপ ও প্রিন্ট-রেডি ডকুমেন্ট/PDF প্রস্তুত করুন।' },
+            { id: 'passport-pdf', name: 'Passport Crop to PDF', icon: '🛂', mode: 'card-studio', preset: 'passport-pdf', desc: 'পাসপোর্ট সাইজ ফটো সাজিয়ে প্রিন্ট/PDF লেআউট তৈরি করুন।' },
+            { id: 'nid-front-back', name: 'NID Front-Back Joiner', icon: '💳', mode: 'card-studio', preset: 'nid-join', desc: 'এনআইডি ফ্রন্ট ও ব্যাক একসাথে জয়েন ও ডাউনলোড করুন।' },
+            { id: 'pro-cv-maker', name: 'Professional CV Maker', icon: '📄', mode: 'cv-builder', desc: 'প্রফেশনাল সিভি তৈরি, প্রিভিউ ও প্রিন্ট করুন।' },
+            { id: 'passport-photo', name: 'Passport Photo Maker', icon: '📸', mode: 'photo-sheet', sheetSize: 'passport', desc: 'পাসপোর্ট ফটো লেআউট শীট তৈরি ও ডাউনলোড করুন।' },
+            { id: 'ai-passport-photo', name: 'AI পাসপোর্ট ফটো মেকার', icon: '✨', mode: 'photo-sheet', sheetSize: 'passport-bright', desc: 'ব্রাইটনেস/কনট্রাস্ট ব্যালেন্স করে পাসপোর্ট ফটো শিট তৈরি করুন।' },
+            { id: 'studio-photo-layout', name: 'Studio Photo Print Layout', icon: '🖼️', mode: 'photo-sheet', sheetSize: 'studio-4r', desc: 'স্টুডিও ফটো প্রিন্ট গ্রিড লেআউট তৈরি করুন।' },
+            { id: 'joint-photo-maker', name: 'Joint Photo Maker', icon: '👥', mode: 'photo-sheet', sheetSize: 'joint', desc: 'দুইটি ছবি পাশাপাশি জয়েন করে ফ্রেম/বর্ডার দিন।' },
+          ],
+        },
+        {
+          id: 'sec-2',
+          badge: 'SECTION 02',
+          title: 'Tool section 2',
+          subtitle: 'বিলিং, পিডিএফ কম্প্রেশন ও টেক্সট ফরম্যাটিং',
+          tools: [
+            { id: 'invoice-maker', name: 'Invoice Maker', icon: '🧾', mode: 'billing-builder', docType: 'Invoice', desc: 'আইটেম ও ট্যাক্স/ডিসকাউন্টসহ ইনভয়েস তৈরি ও প্রিন্ট করুন।' },
+            { id: 'quotation-maker', name: 'Quotation Maker', icon: '📋', mode: 'billing-builder', docType: 'Quotation', desc: 'ক্লায়েন্ট কোটেশন তৈরি ও প্রিন্ট করুন।' },
+            { id: 'pdf-compressor', name: 'PDF Compressor', icon: '🗜️', mode: 'pdf-utility', pdfMode: 'compress', desc: 'ইমেজ/ডকুমেন্ট সাইজ কমিয়ে হালকা ফাইল তৈরি করুন।' },
+            { id: 'whatsapp-txt-formatter', name: 'WhatsApp Txt Formatter', icon: '💬', mode: 'text-formatter', fmtMode: 'whatsapp', desc: '*Bold*, _Italic_, ~Strike~ ও বুলেট ফরম্যাট জেনারেটর।' },
+          ],
+        },
+        {
+          id: 'sec-3',
+          badge: 'SECTION 03',
+          title: 'Tool section 3',
+          subtitle: 'স্বাক্ষর, ইমেজ ক্রপ/কনভার্ট ও OCR টেক্সট',
+          tools: [
+            { id: 'bangla-sign-maker', name: 'Bangla Sign Maker', icon: '✍️', mode: 'signature-pad', defaultText: 'স্বাক্ষর', desc: 'বাংলা নাম/স্বাক্ষর লিখে বা এঁকে PNG ডাউনলোড করুন।' },
+            { id: 'signature-bg-remover', name: 'Signature BG Remover', icon: '🖋️', mode: 'image-lab', labMode: 'bg-clean', desc: 'স্বাক্ষর বা ছবির ব্যাকগ্রাউন্ড সাদা/ট্রান্সপারেন্ট করুন।' },
+            { id: 'image-bg-remover', name: 'Image BG Remover', icon: '🎭', mode: 'image-lab', labMode: 'bg-clean', desc: 'ছবির ব্যাকগ্রাউন্ড ক্লিন/হোয়াইট করে PNG ডাউনলোড করুন।' },
+            { id: 'advance-image-crop', name: 'Advance Image Crop', icon: '✂️', mode: 'image-lab', labMode: 'crop', desc: 'নির্দিষ্ট অনুপাত বা পিক্সেলে ছবি ক্রপ করুন।' },
+            { id: 'image-converter', name: 'Image Converter', icon: '🔄', mode: 'image-lab', labMode: 'convert', desc: 'JPG, PNG, WEBP ফরম্যাটে ছবি কনভার্ট করুন।' },
+            { id: 'pdf-to-image', name: 'PDF to Image', icon: '🖼️', mode: 'pdf-utility', pdfMode: 'to-image', desc: 'ফাইল/ডকুমেন্ট থেকে প্রিন্ট-রেডি ইমেজ কার্ড তৈরি করুন।' },
+            { id: 'image-to-pdf', name: 'Image to PDF', icon: '📑', mode: 'pdf-utility', pdfMode: 'from-image', desc: 'একাধিক ছবি একসাথে যুক্ত করে প্রিন্ট/PDF শিট বানান।' },
+            { id: 'image-to-text', name: 'Image to Text', icon: '🔤', mode: 'image-lab', labMode: 'ocr', desc: 'ছবি/নোট থেকে টেক্সট বের করে কপি ও এডিট করুন।' },
+          ],
+        },
+        {
+          id: 'sec-4',
+          badge: 'SECTION 04',
+          title: 'Tool section 4',
+          subtitle: 'কার্ড মেকার, কারেন্সি, বয়স ক্যালকুলেটর ও QR',
+          tools: [
+            { id: 'wedding-memento-maker', name: 'Wedding Memento Card Maker', icon: '💍', mode: 'card-designer', designType: 'wedding', desc: 'বিয়ে বা স্মারক কার্ড ডিজাইন ও ডাউনলোড করুন।' },
+            { id: 'usd-to-bdt', name: 'USD to BDT Converter', icon: '💱', mode: 'currency-calc', desc: 'ডলার (USD) থেকে টাকা (BDT) ও অন্যান্য রেট হিসাব।' },
+            { id: 'age-calculator', name: 'Age Calculator', icon: '🎂', mode: 'age-calc', desc: 'জন্ম তারিখ থেকে বছর, মাস ও দিনের নিখুঁত বয়স হিসাব।' },
+            { id: 'date-to-words', name: 'Date to Words (BN-EN)', icon: '🗓️', mode: 'date-words', desc: 'তারিখকে বাংলা ও ইংরেজি কথায় রূপান্তর করুন।' },
+            { id: 'bangla-to-banglish', name: 'Bangla to Banglish', icon: '🔡', mode: 'lang-converter', convMode: 'bn-to-banglish', desc: 'বাংলা লেখা থেকে বাংলিশ (Romanized Bangla) রূপান্তর।' },
+            { id: 'visiting-card-maker', name: 'Visiting Card Maker', icon: '🪪', mode: 'card-designer', designType: 'visiting', desc: 'ব্যবসায়িক ভিজিটিং কার্ড তৈরি ও PNG ডাউনলোড করুন।' },
+            { id: 'qr-generator', name: 'QR Code Generator', icon: '📱', mode: 'code-generator', codeType: 'qr', desc: 'লিংক, ফোন বা টেক্সটের জন্য QR কোড তৈরি ও ডাউনলোড।' },
+            { id: 'en-to-bn-phonetic', name: 'English to Bengali Phonetic', icon: '⌨️', mode: 'lang-converter', convMode: 'phonetic', desc: 'ইংরেজি অক্ষরে বাংলা উচ্চারণ/ফোনেটিক রূপান্তর।' },
+          ],
+        },
+        {
+          id: 'sec-5',
+          badge: 'SECTION 05',
+          title: 'Tool section 5',
+          subtitle: 'স্ক্যানার, A4 টাইপিং, স্ট্যাম্প ও KB লিমিটার',
+          tools: [
+            { id: 'qr-barcode-scanner', name: 'QR & Barcode Scanner', icon: '📷', mode: 'code-scanner', desc: 'ছবি/ফাইল থেকে QR বা কোড ডিকোড/ভ্যালিডেট করুন।' },
+            { id: 'a4-page-typing', name: 'A4 Page Typing', icon: '📝', mode: 'a4-editor', docPreset: 'a4-page', desc: 'A4 পেজ লেআউটে বাংলা/ইংরেজি টাইপিং ও প্রিন্ট করুন।' },
+            { id: 'image-enhancer', name: 'Image Enhancer', icon: '🪄', mode: 'image-lab', labMode: 'enhance', desc: 'ছবির শার্পনেস, ব্রাইটনেস ও কনট্রাস্ট উন্নত করুন।' },
+            { id: 'stamp-doc-writer', name: 'Stamp or Document Writer', icon: '📜', mode: 'doc-form', formPreset: 'stamp', desc: 'নন-জুডিশিয়াল স্ট্যাম্প বা ডকুমেন্ট খসড়া তৈরি ও প্রিন্ট।' },
+            { id: 'excel-table-sheet', name: 'Excel Table Sheet', icon: '📊', mode: 'excel-sheet', desc: 'রো/কলাম যোগ-বিয়োগ, সাম ও CSV এক্সপোর্ট শীট।' },
+            { id: 'ai-editing-prompt-hub', name: 'AI Editing Prompt Hub', icon: '💡', mode: 'prompt-hub', presetTab: 'prompts', desc: 'ফটো এডিটিং ও কন্টেন্ট তৈরির রেডি AI প্রম্পট।' },
+            { id: 'image-kb-limiter', name: 'Image Compressor & KB Limiter', icon: '⚖️', mode: 'image-lab', labMode: 'kb-limit', desc: 'নির্দিষ্ট KB সাইজের মধ্যে ছবি কম্প্রেস ও রিসাইজ করুন।' },
+            { id: 'cash-memo-maker', name: 'Cash Memo Maker', icon: '🧾', mode: 'billing-builder', docType: 'Cash Memo', desc: 'দোকানের ক্যাশ মেমো তৈরি ও প্রিন্ট করুন।' },
+          ],
+        },
+        {
+          id: 'sec-6',
+          badge: 'SECTION 06',
+          title: 'Tool section 6',
+          subtitle: 'বারকোড, টেলিটক রিসাইজার, স্টুডেন্ট আইডি ও বায়োডাটা',
+          tools: [
+            { id: 'barcode-generator', name: 'Barcode Generator', icon: '🏷️', mode: 'code-generator', codeType: 'barcode', desc: 'প্রোডাক্ট বা ইনভেন্টরির জন্য বারকোড তৈরি ও ডাউনলোড।' },
+            { id: 'teletalk-resizer', name: 'Teletalk Photo & Sig Resizer', icon: '📐', mode: 'image-lab', labMode: 'teletalk', desc: 'চাকরির আবেদনের ৩০০×৩০০ ফটো ও ৩০০×৮০ সিগনেচার রিসাইজ।' },
+            { id: 'photo-print-layout', name: 'Photo Print Layout', icon: '🖨️', mode: 'photo-sheet', sheetSize: 'print-mix', desc: 'বিভিন্ন সাইজের ছবি এক পেজে প্রিন্ট লেআউটে সাজান।' },
+            { id: 'job-cover-letter', name: 'Job & Cover Letter Writing', icon: '✉️', mode: 'doc-form', formPreset: 'cover-letter', desc: 'চাকরির আবেদন ও কভার লেটার তৈরি ও প্রিন্ট করুন।' },
+            { id: 'a4-doc-scan', name: 'A4 Document Scan', icon: '📄', mode: 'image-lab', labMode: 'doc-scan', desc: 'ডকুমেন্টের ছবিকে পরিষ্কার স্ক্যান-লুক ইমেজে রূপান্তর।' },
+            { id: 'photo-name-date', name: 'Photo Name & Date Adder', icon: '🏷️', mode: 'image-lab', labMode: 'name-date', desc: 'ছবির নিচে নাম ও তারিখ বসিয়ে ডাউনলোড করুন।' },
+            { id: 'student-id-maker', name: 'Student ID Card Maker', icon: '🎓', mode: 'card-designer', designType: 'student-id', desc: 'স্কুল/কলেজ স্টুডেন্ট আইডি কার্ড তৈরি ও প্রিন্ট করুন।' },
+            { id: 'biodata-maker', name: 'Biodata Maker', icon: '📌', mode: 'cv-builder', bioMode: true, desc: 'ব্যক্তিগত ও বিয়ের বায়োডাটা ফরম্যাট তৈরি ও প্রিন্ট।' },
+          ],
+        },
+        {
+          id: 'sec-7',
+          badge: 'SECTION 07',
+          title: 'Tool section 7',
+          subtitle: 'অনুবাদ, উচ্চতা/ওজন, সিগনেচার প্যাড, নোটিশ ও জমি',
+          tools: [
+            { id: 'en-bn-translator', name: 'EN/BN Text Translator', icon: '🌐', mode: 'translator-tool', desc: 'বাংলা ও ইংরেজি সাধারণ শব্দ/বাক্য ও ডিকশনারি হেল্পার।' },
+            { id: 'height-weight-conv', name: 'Height & Weight Converter', icon: '📏', mode: 'height-weight-calc', desc: 'ফুট/ইঞ্চি থেকে সেমি ও কেজি থেকে পাউন্ড/মণ কনভার্টার।' },
+            { id: 'multi-image-pdf', name: 'Multi-Image to PDF', icon: '📚', mode: 'pdf-utility', pdfMode: 'multi-image', desc: 'একাধিক ছবি একসাথে সাজিয়ে প্রিন্ট/PDF শিট বানান।' },
+            { id: 'digital-sig-pad', name: 'Digital Signature Pad', icon: '✒️', mode: 'signature-pad', defaultText: '', desc: 'মাউস বা টাচে ডিজিটাল স্বাক্ষর এঁকে PNG ডাউনলোড।' },
+            { id: 'ready-notice-maker', name: 'Ready Notice Maker', icon: '📢', mode: 'doc-form', formPreset: 'notice', desc: 'অফিস, স্কুল বা প্রতিষ্ঠানের নোটিশ তৈরি ও প্রিন্ট।' },
+            { id: 'leaflet-maker', name: 'Leaflet Maker', icon: '📰', mode: 'card-designer', designType: 'leaflet', desc: 'প্রচার লিফলেট/ফ্লায়ার ডিজাইন ও প্রিন্ট প্রিভিউ।' },
+            { id: 'land-area-calc', name: 'Land Area Calculator', icon: '🗺️', mode: 'land-calc', desc: 'শতাংশ, কাঠা, একর, বিঘা ও বর্গফুট জমির হিসাব।' },
+            { id: 'omr-sheet-gen', name: 'OMR Sheet Generator', icon: '☑️', mode: 'omr-gen', desc: 'পরীক্ষার OMR উত্তরপত্র তৈরি ও প্রিন্ট করুন।' },
+          ],
+        },
+        {
+          id: 'sec-8',
+          badge: 'SECTION 08',
+          title: 'Tool section 8',
+          subtitle: 'এফিডেভিট, ফটোকপি খরচ, রেজাল্ট ও জব সার্কুলার',
+          tools: [
+            { id: 'affidavit-writer', name: 'Affidavit Writer', icon: '⚖️', mode: 'doc-form', formPreset: 'affidavit', desc: 'হলফনামা বা এফিডেভিট খসড়া তৈরি ও প্রিন্ট করুন।' },
+            { id: 'photocopy-cost-calc', name: 'Photocopy Cost Calculator', icon: '🖨️', mode: 'photocopy-calc', desc: 'পেজ সংখ্যা ও কপির ওপর ভিত্তি করে ফটোকপি বিল হিসাব।' },
+            { id: 'exam-result-bd', name: 'Exam Result Check BD', icon: '🎓', mode: 'portal-hub', portalType: 'exam-result', desc: 'শিক্ষা বোর্ড ও পাবলিক পরীক্ষার রেজাল্ট পোর্টাল লিংক ও গাইড।' },
+            { id: 'job-circular-bd', name: 'Job Circular Finder BD', icon: '💼', mode: 'portal-hub', portalType: 'job-bd', desc: 'সরকারি/বেসরকারি জব পোর্টাল ও সার্কুলার চেকলিস্ট।' },
+            { id: 'online-services-bd', name: 'Online Services Apply BD', icon: '🏛️', mode: 'portal-hub', portalType: 'online-services', desc: 'বাংলাদেশের প্রয়োজনীয় অনলাইন নাগরিক সেবা পোর্টাল।' },
+            { id: 'iphone-img-conv', name: 'iPhone Image Converter', icon: '📱', mode: 'image-lab', labMode: 'convert', desc: 'আইফোন/মোবাইলের ছবি JPG/PNG ফরম্যাটে রূপান্তর।' },
+            { id: 'exam-question-maker', name: 'Exam Question Maker', icon: '❓', mode: 'question-maker', desc: 'MCQ ও সৃজনশীল পরীক্ষার প্রশ্নপত্র তৈরি ও প্রিন্ট।' },
+            { id: 'agreement-letter', name: 'Agreement Letter Writing', icon: '🤝', mode: 'doc-form', formPreset: 'agreement', desc: 'চুক্তিপত্র বা অঙ্গীকারনামা তৈরি ও প্রিন্ট করুন।' },
+          ],
+        },
+        {
+          id: 'sec-9',
+          badge: 'SECTION 09',
+          title: 'Tool section 9',
+          subtitle: 'PDF টুলস, পুলিশ GD, রুটিন, জমি বণ্টন ও স্যালারি শীট',
+          tools: [
+            { id: 'pdf-merge-split', name: 'PDF Merge & Split', icon: '📎', mode: 'pdf-utility', pdfMode: 'merge-split', desc: 'একাধিক পেজ/ছবি মার্জ বা স্প্লিট করে প্রিন্ট/ডাউনলোড।' },
+            { id: 'police-gd-writer', name: 'Police GD Writing', icon: '👮', mode: 'doc-form', formPreset: 'police-gd', desc: 'হারানো/সাধারণ ডায়েরি (GD) আবেদন ফরম্যাট ও প্রিন্ট।' },
+            { id: 'class-routine-maker', name: 'Class Routine Maker', icon: '📅', mode: 'routine-maker', desc: 'সাপ্তাহিক ক্লাস বা কোচিং রুটিন তৈরি ও প্রিন্ট করুন।' },
+            { id: 'property-distribution', name: 'Property Distribution', icon: '🏡', mode: 'land-calc', shareMode: true, desc: 'অংশীদার ও ওয়ারিশ অনুযায়ী সম্পত্তি/জমি বণ্টনের হিসাব।' },
+            { id: 'photoshop-shortcuts', name: 'Photoshop Shortcuts', icon: '⌨️', mode: 'prompt-hub', presetTab: 'shortcuts', desc: 'ফটোশপ ও স্টুডিও কাজের প্রয়োজনীয় শর্টকাট কী লিস্ট।' },
+            { id: 'salary-sheet-maker', name: 'Salary Sheet Maker', icon: '💵', mode: 'salary-calc', desc: 'বেতন, বোনাস ও কর্তনের হিসাবসহ স্যালারি শীট তৈরি।' },
+            { id: 'visa-photo-cropper', name: 'Visa Photo Cropper', icon: '✈️', mode: 'photo-sheet', sheetSize: 'visa', desc: 'ভিসা আবেদনের উপযোগী ফটো সাইজ ও লেআউট তৈরি।' },
+            { id: 'bengali-calendar', name: 'Bengali Calendar', icon: '📆', mode: 'calendar-view', desc: 'ইংরেজি, বাংলা ও হিজরি ক্যালেন্ডার এবং দিন গণনা।' },
+          ],
+        },
+        {
+          id: 'sec-10',
+          badge: 'SECTION 10',
+          title: 'Tool section 10',
+          subtitle: 'এয়ারলাইন, ভিসা, তারিখ কনভার্টার ও ভোটার ফরম',
+          tools: [
+            { id: 'airline-ticket-check', name: 'Airline Ticket Check', icon: '🛫', mode: 'portal-hub', portalType: 'airline', desc: 'PNR চেকলিস্ট ও এয়ারলাইন টিকেট যাচাই রিসোর্স।' },
+            { id: 'online-visa-check', name: 'Online Visa Check', icon: '🛂', mode: 'portal-hub', portalType: 'visa', desc: 'ই-ভিসা ও ভিসা স্ট্যাটাস চেক পোর্টাল গাইড।' },
+            { id: 'date-converter-3', name: 'Date Converter (EN-BN-AR)', icon: '📅', mode: 'date-converter', desc: 'যেকোনো ইংরেজি তারিখ থেকে বাংলা ও হিজরি তারিখ দেখুন।' },
+            { id: 'travel-ticket-book', name: 'Travel Ticket Booking', icon: '🎫', mode: 'portal-hub', portalType: 'travel', desc: 'বাস, ট্রেন ও ফ্লাইট টিকেট বুকিং পোর্টাল ও চেকলিস্ট।' },
+            { id: 'voter-list-pdf-finder', name: 'ভোটার লিস্ট PDF ফাইন্ডার', icon: '🗂️', mode: 'portal-hub', portalType: 'voter-list', desc: 'ভোটার এলাকা/তথ্য নোট ও ভোটার পোর্টাল গাইড।' },
+            { id: 'voter-transfer-form', name: 'ভোটার স্থানান্তর ফরম', icon: '🔁', mode: 'doc-form', formPreset: 'voter-transfer', desc: 'ভোটার এলাকা স্থানান্তর আবেদন ফরম ও প্রিন্ট।' },
+            { id: 'nid-correction-form', name: 'এনআইডি সংশোধন ফরম', icon: '✏️', mode: 'doc-form', formPreset: 'nid-correction', desc: 'এনআইডি তথ্য সংশোধন আবেদন ফরম ও প্রিন্ট।' },
+            { id: 'browser-source-info', name: 'ইন্টারনেট ব্রাউজার সোর্স', icon: '🌐', mode: 'browser-info', desc: 'আপনার ব্রাউজার, স্ক্রিন রেজোলিউশন ও সিস্টেম তথ্য।' },
+          ],
+        },
+        {
+          id: 'sec-11',
+          badge: 'SECTION 11',
+          title: 'Tool section 11',
+          subtitle: 'বাংলা ফন্ট, সনদ আবেদন, জন্ম/মৃত্যু যাচাই ও ভাতা',
+          tools: [
+            { id: 'bangla-font-converter', name: 'বাংলা ফন্ট কনভার্টার', icon: '🔤', mode: 'bangla-font-converter', desc: 'Unicode ও Bijoy/ASCII বাংলা ফন্ট কনভার্ট ও কপি করুন।' },
+            { id: 'video-copyright-bypass', name: 'ভিডিও কপিরাইট বাইপাস', icon: '🎬', mode: 'image-lab', labMode: 'video-prep', desc: 'ফ্রেম/থাম্বনেইল ক্রপ, মিরর ও রিসাইজ প্রিভিউ টুল।' },
+            { id: 'warish-sanad-apply', name: 'ওয়ারিশ সনদ আবেদন', icon: '📜', mode: 'doc-form', formPreset: 'warish', desc: 'ওয়ারিশ সনদের আবেদন ফরম ও প্রিন্ট প্রস্তুত করুন।' },
+            { id: 'family-sanad-apply', name: 'পারিবারিক সনদ আবেদন', icon: '🏠', mode: 'doc-form', formPreset: 'family-sanad', desc: 'পারিবারিক সনদের আবেদন ফরম ও প্রিন্ট প্রস্তুত করুন।' },
+            { id: 'birth-reg-apply', name: 'জন্ম নিবন্ধন আবেদন', icon: '👶', mode: 'doc-form', formPreset: 'birth-reg', desc: 'জন্ম নিবন্ধন আবেদন তথ্য ফরম ও প্রিন্ট করুন।' },
+            { id: 'death-reg-apply', name: 'মৃত্যু নিবন্ধন আবেদন', icon: '🕊️', mode: 'doc-form', formPreset: 'death-reg', desc: 'মৃত্যু নিবন্ধন আবেদন তথ্য ফরম ও প্রিন্ট করুন।' },
+            { id: 'fuel-oil-apply', name: 'জ্বালানি তেলের আবেদন', icon: '⛽', mode: 'doc-form', formPreset: 'fuel-apply', desc: 'জ্বালানি তেল/কোটা আবেদন ফরম ও প্রিন্ট করুন।' },
+            { id: 'birth-death-verify', name: 'জন্ম ও মৃত্যু নিবন্ধন অনলাইন যাচাই ✔', icon: '✔️', mode: 'portal-hub', portalType: 'bdris', desc: 'জন্ম ও মৃত্যু নিবন্ধন যাচাই পোর্টাল ও তথ্য চেকলিস্ট।' },
+            { id: 'social-bhata-portal', name: 'সামাজিক ভাতা পোর্টাল', icon: '🤲', mode: 'portal-hub', portalType: 'bhata', desc: 'বয়স্ক, বিধবা ও প্রতিবন্ধী ভাতা পোর্টাল ও চেকলিস্ট।' },
+          ],
+        },
+      ];
+
+      const ALL_TOOLS_MAP = {};
+      TOOL_SECTIONS.forEach(function (sec) {
+        sec.tools.forEach(function (t) {
+          ALL_TOOLS_MAP[t.id] = Object.assign({}, t, { sectionTitle: sec.title });
+        });
+      });
+
+      let favoriteIds = [];
+      try {
+        const savedFavs = JSON.parse(localStorage.getItem('kenzo_favorites_v1') || '["nid-joiner","passport-photo","bangla-font-converter","age-calculator"]');
+        if (Array.isArray(savedFavs)) favoriteIds = savedFavs;
+      } catch (_) {}
+
+      function saveFavorites() {
+        try {
+          localStorage.setItem('kenzo_favorites_v1', JSON.stringify(favoriteIds));
+        } catch (_) {}
+        updateFavBadges();
+        renderFavorites();
+        const currentQ = (document.getElementById('toolSearchInput') || {}).value || '';
+        renderCategorizedTools(currentQ);
+      }
+
+      function updateFavBadges() {
+        const hEl = document.getElementById('headerFavCount');
+        const bEl = document.getElementById('favBadgeTotal');
+        if (hEl) hEl.textContent = String(favoriteIds.length);
+        if (bEl) bEl.textContent = favoriteIds.length + ' Saved';
+      }
+
+      window.toggleFavoriteTool = function (toolId, evt) {
+        if (evt) evt.stopPropagation();
+        const idx = favoriteIds.indexOf(toolId);
+        if (idx === -1) {
+          favoriteIds.push(toolId);
+          showToast((ALL_TOOLS_MAP[toolId]?.name || 'টুল') + ' ফেভারিটে যোগ করা হয়েছে!');
+        } else {
+          favoriteIds.splice(idx, 1);
+          showToast((ALL_TOOLS_MAP[toolId]?.name || 'টুল') + ' ফেভারিট থেকে সরানো হয়েছে।');
+        }
+        saveFavorites();
+      };
+
+      function buildToolCardHtml(tool) {
+        const isFav = favoriteIds.indexOf(tool.id) !== -1;
+        return (
+          '<div onclick="openToolModal(\'' + escapeQuotes(tool.id) + '\')" class="group cursor-pointer rounded-2xl bg-white hover:bg-emerald-50/40 border border-slate-200 hover:border-emerald-400 p-4 shadow-xs hover:shadow-cardHover transition flex flex-col justify-between gap-3">' +
+          '<div class="flex items-start justify-between gap-2">' +
+          '<div class="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-emerald-100 flex items-center justify-center text-xl shrink-0 transition">' + escapeHtml(tool.icon) + '</div>' +
+          '<button type="button" onclick="toggleFavoriteTool(\'' + escapeQuotes(tool.id) + '\', event)" class="px-2 py-1 rounded-lg text-xs font-bold border transition ' +
+          (isFav ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-500 hover:text-amber-600') +
+          '" title="Favorite">' + (isFav ? '⭐' : '☆') + '</button>' +
+          '</div>' +
+          '<div>' +
+          '<h3 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-emerald-800 leading-snug transition">' + escapeHtml(tool.name) + '</h3>' +
+          '<p class="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">' + escapeHtml(tool.desc) + '</p>' +
+          '</div>' +
+          '<div class="text-xs font-bold text-emerald-700 flex items-center justify-between pt-1">' +
+          '<span>ওপেন করুন</span>' +
+          '<span class="group-hover:translate-x-0.5 transition">→</span>' +
+          '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderFavorites() {
+        const grid = document.getElementById('favoriteToolsGrid');
+        const note = document.getElementById('emptyFavoritesNote');
+        if (!grid || !note) return;
+
+        const favTools = favoriteIds.map(function (id) { return ALL_TOOLS_MAP[id]; }).filter(Boolean);
+        if (!favTools.length) {
+          grid.innerHTML = '';
+          note.classList.remove('hidden');
+          return;
+        }
+        note.classList.add('hidden');
+        grid.innerHTML = favTools.map(buildToolCardHtml).join('');
+      }
+
+      function renderCategorizedTools(query) {
+        const container = document.getElementById('categorizedToolsContainer');
+        const emptyState = document.getElementById('noSearchResultsState');
+        if (!container || !emptyState) return;
+
+        const q = String(query || '').trim().toLowerCase();
+        let totalMatched = 0;
+
+        const html = TOOL_SECTIONS.map(function (sec) {
+          const filtered = !q
+            ? sec.tools
+            : sec.tools.filter(function (t) {
+                return (
+                  t.name.toLowerCase().indexOf(q) !== -1 ||
+                  t.desc.toLowerCase().indexOf(q) !== -1 ||
+                  sec.title.toLowerCase().indexOf(q) !== -1
+                );
+              });
+
+          if (!filtered.length) return '';
+          totalMatched += filtered.length;
+
+          return (
+            '<section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-card space-y-4">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">' +
+            '<div>' +
+            '<span class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 mb-1">' + escapeHtml(sec.badge) + '</span>' +
+            '<h2 class="text-lg sm:text-xl font-extrabold text-slate-900">' + escapeHtml(sec.title) + '</h2>' +
+            '<p class="text-xs text-slate-600">' + escapeHtml(sec.subtitle) + '</p>' +
+            '</div>' +
+            '<span class="text-xs font-bold font-inter px-3 py-1 rounded-full bg-slate-100 text-slate-700">' + filtered.length + ' Tools</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">' +
+            filtered.map(buildToolCardHtml).join('') +
+            '</div>' +
+            '</section>'
+          );
+        }).join('');
+
+        container.innerHTML = html;
+        if (q && totalMatched === 0) {
+          emptyState.classList.remove('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+        }
+      }
+
+      window.quickSearch = function (term) {
+        const input = document.getElementById('toolSearchInput');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        if (input) {
+          input.value = term;
+          input.focus();
+        }
+        if (clearBtn) clearBtn.classList.toggle('hidden', !term);
+        renderCategorizedTools(term);
+      };
+
+      window.clearSearch = function () {
+        const input = document.getElementById('toolSearchInput');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        if (input) input.value = '';
+        if (clearBtn) clearBtn.classList.add('hidden');
+        renderCategorizedTools('');
+      };
+
+      // -----------------------------------------------------------
+      // TOOL MODAL & ALL INTERACTIVE WORKSPACES
+      // -----------------------------------------------------------
+      let activeModalToolId = null;
+
+      window.openToolModal = function (toolId) {
+        const tool = ALL_TOOLS_MAP[toolId];
+        if (!tool) return;
+        activeModalToolId = toolId;
+
+        const modal = document.getElementById('toolModal');
+        const iconEl = document.getElementById('toolModalIcon');
+        const titleEl = document.getElementById('toolModalTitle');
+        const subEl = document.getElementById('toolModalSubtitle');
+        const favBtn = document.getElementById('toolModalFavBtn');
+        const bodyEl = document.getElementById('toolModalBody');
+
+        if (!modal || !bodyEl) return;
+        if (iconEl) iconEl.textContent = tool.icon;
+        if (titleEl) titleEl.textContent = tool.name;
+        if (subEl) subEl.textContent = tool.sectionTitle + ' • ' + tool.desc;
+        if (favBtn) {
+          const isFav = favoriteIds.indexOf(tool.id) !== -1;
+          favBtn.textContent = isFav ? '⭐ Favorited' : '☆ Add Favorite';
+          favBtn.onclick = function () {
+            toggleFavoriteTool(tool.id);
+            const nowFav = favoriteIds.indexOf(tool.id) !== -1;
+            favBtn.textContent = nowFav ? '⭐ Favorited' : '☆ Add Favorite';
+          };
+        }
+
+        bodyEl.innerHTML = buildWorkspaceHtml(tool);
+        bindWorkspaceLogic(tool);
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      };
+
+      window.closeToolModal = function () {
+        const modal = document.getElementById('toolModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activeModalToolId = null;
+      };
+
+      function buildWorkspaceHtml(tool) {
+        const mode = tool.mode;
+
+        if (mode === 'tasbih') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center space-y-4">' +
+            '<div class="text-xs font-bold text-slate-500">টার্গেট কাউন্ট: <select id="tasbihTarget" class="border rounded-lg px-2 py-1 font-inter"><option value="33">33</option><option value="100">100</option><option value="1000">1000</option></select></div>' +
+            '<div id="tasbihCountDisplay" class="text-6xl font-extrabold text-emerald-700 font-inter">0</div>' +
+            '<div class="flex flex-wrap justify-center gap-3">' +
+            '<button type="button" id="tasbihPlusBtn" class="px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-lg font-extrabold shadow-lg">+ কাউন্ট করুন</button>' +
+            '<button type="button" id="tasbihResetBtn" class="px-5 py-4 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold">রিসেট</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'voter-slip') {
+          return (
+            '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+            '<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">' +
+            '<input id="vsName" type="text" placeholder="ভোটারের নাম" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<input id="vsNid" type="text" placeholder="NID / ভোটার নম্বর" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<input id="vsCenter" type="text" placeholder="ভোট কেন্দ্রের নাম" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<input id="vsSerial" type="text" placeholder="ভোটার ক্রমিক নম্বর" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<button type="button" id="vsGenerateBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">স্লিপ আপডেট করুন</button>' +
+            '</div>' +
+            '<div id="printableReceiptArea" class="rounded-2xl bg-white border-2 border-emerald-600 p-5 space-y-2">' +
+            '<div class="text-center border-b pb-2"><div class="text-base font-extrabold text-emerald-900">নির্বাচন ভোটার স্লিপ</div><div class="text-xs text-slate-500 font-inter">Kenzo Tools Studio</div></div>' +
+            '<div class="text-sm space-y-1.5 pt-1">' +
+            '<div><strong>নাম:</strong> <span id="vsOutName">মোঃ করিম উদ্দিন</span></div>' +
+            '<div><strong>NID / নম্বর:</strong> <span id="vsOutNid">1990123456789</span></div>' +
+            '<div><strong>কেন্দ্র:</strong> <span id="vsOutCenter">মডেল হাই স্কুল কেন্দ্র</span></div>' +
+            '<div><strong>ক্রমিক নম্বর:</strong> <span id="vsOutSerial">৪১২</span></div>' +
+            '</div>' +
+            '<button type="button" onclick="window.print()" class="mt-3 w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">🖨️ স্লিপ প্রিন্ট করুন</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'voice-writer') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<select id="voiceLangSelect" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"><option value="bn-BD">বাংলা (bn-BD)</option><option value="en-US">English (en-US)</option></select>' +
+            '<div class="flex gap-2">' +
+            '<button type="button" id="startVoiceBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">🎙️ কথা বলুন</button>' +
+            '<button type="button" id="stopVoiceBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">⏹ বন্ধ</button>' +
+            '</div>' +
+            '</div>' +
+            '<textarea id="voiceTextarea" rows="6" placeholder="ভয়েস টাইপিং বা সরাসরি এখানে লিখুন..." class="w-full rounded-2xl border border-slate-300 p-3 text-sm"></textarea>' +
+            '<div class="flex flex-wrap gap-2">' +
+            '<button type="button" id="copyVoiceBtn" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">📋 কপি করুন</button>' +
+            '<button type="button" id="clearVoiceBtn" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">মুছুন</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'bangla-font-converter') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">' +
+            '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+            '<div class="space-y-2">' +
+            '<label class="block text-xs font-bold text-slate-700">ইনপুট টেক্সট (Unicode বা Bijoy/ASCII)</label>' +
+            '<textarea id="fontInputText" rows="5" placeholder="এখানে বাংলা বা Bijoy/ASCII লেখা দিন..." class="w-full rounded-xl border border-slate-300 p-3 text-sm"></textarea>' +
+            '</div>' +
+            '<div class="space-y-2">' +
+            '<label class="block text-xs font-bold text-slate-700">আউটপুট ফলাফল</label>' +
+            '<textarea id="fontOutputText" rows="5" readonly class="w-full rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 text-sm font-semibold"></textarea>' +
+            '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-2">' +
+            '<button type="button" id="toBijoyBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Unicode → Bijoy/ASCII</button>' +
+            '<button type="button" id="toUnicodeBtn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Bijoy/ASCII → Unicode</button>' +
+            '<button type="button" id="copyFontOutBtn" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">📋 রেজাল্ট কপি</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'age-calc') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">জন্ম তারিখ (Date of Birth)</label><input id="dobInput" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">হিসাবের তারিখ (As of Date)</label><input id="asOfDateInput" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+            '</div>' +
+            '<button type="button" id="calcAgeBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">বয়স হিসাব করুন</button>' +
+            '<div id="ageResultBox" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm font-bold text-emerald-950">জন্ম তারিখ সিলেক্ট করে হিসাব করুন।</div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'currency-calc') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">USD পরিমাণ ($)</label><input id="usdAmountInput" type="number" value="100" step="any" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-inter" /></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">রেট (1 USD = ? BDT)</label><input id="usdRateInput" type="number" value="120" step="any" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-inter" /></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">ফলাফল (BDT)</label><div id="bdtOutputBox" class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-base font-extrabold text-emerald-800 font-inter">৳12,000.00</div></div>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'land-calc') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">শতাংশ (Decimal)</label><input id="landDecimalInput" type="number" value="10" step="any" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-inter" /></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">অংশীদার / শেয়ার সংখ্যা</label><input id="landSharesInput" type="number" value="1" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-inter" /></div>' +
+            '<div class="flex items-end"><button type="button" id="calcLandBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">হিসাব দেখুন</button></div>' +
+            '</div>' +
+            '<div id="landResultGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center"></div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'code-generator') {
+          const isQr = tool.codeType === 'qr';
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-5 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">' +
+            '<div class="space-y-3">' +
+            '<label class="block text-xs font-bold text-slate-700">' + (isQr ? 'QR কোডের টেক্সট বা URL দিন' : 'Barcode টেক্সট বা নম্বর দিন') + '</label>' +
+            '<input id="codeGenInput" type="text" value="KENZO-TOOLS-2026" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-inter" />' +
+            '<button type="button" id="codeGenBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">জেনারেট করুন</button>' +
+            '<button type="button" id="codeDownloadBtn" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold ml-2">PNG ডাউনলোড</button>' +
+            '</div>' +
+            '<div class="flex flex-col items-center justify-center bg-slate-50 rounded-2xl p-4 border border-slate-200">' +
+            '<canvas id="codeGenCanvas" width="320" height="200" class="rounded-xl bg-white border"></canvas>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'billing-builder') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+            '<input id="billShopName" type="text" value="Kenzo Digital Studio" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" placeholder="প্রতিষ্ঠানের নাম" />' +
+            '<input id="billItemName" type="text" value="NID Print & Scan" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="আইটেমের নাম" />' +
+            '<div class="flex gap-2">' +
+            '<input id="billItemQty" type="number" value="1" min="1" class="w-20 rounded-xl border border-slate-300 px-2 py-2 text-sm font-inter" />' +
+            '<input id="billItemPrice" type="number" value="50" min="0" class="flex-1 rounded-xl border border-slate-300 px-2 py-2 text-sm font-inter" placeholder="দাম" />' +
+            '<button type="button" id="addBillRowBtn" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ যোগ</button>' +
+            '</div>' +
+            '</div>' +
+            '<div id="printableReceiptArea" class="rounded-2xl border border-slate-200 p-4 bg-slate-50/60 space-y-3">' +
+            '<div class="flex items-center justify-between border-b pb-2"><strong id="billTitleOut" class="text-base">' + escapeHtml(tool.docType || 'Invoice') + ' — Kenzo Digital Studio</strong><span class="text-xs text-slate-500 font-inter">' + new Date().toLocaleDateString() + '</span></div>' +
+            '<div id="billRowsContainer" class="space-y-1.5 text-sm"></div>' +
+            '<div class="pt-2 border-t flex justify-between font-extrabold text-base text-emerald-800"><span>মোট বিল</span><span id="billGrandTotal" class="font-inter">৳50</span></div>' +
+            '</div>' +
+            '<button type="button" onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">🖨️ বিল প্রিন্ট করুন</button>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'cv-builder') {
+          return (
+            '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
+            '<div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5">' +
+            '<input id="cvName" type="text" placeholder="পূর্ণ নাম (Full Name)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<input id="cvRole" type="text" placeholder="পদবী / প্রোফাইল" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<input id="cvContact" type="text" placeholder="ফোন ও ইমেইল" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<textarea id="cvSummary" rows="4" placeholder="শিক্ষাগত যোগ্যতা, দক্ষতা ও অভিজ্ঞতা..." class="w-full rounded-xl border border-slate-300 p-3 text-sm"></textarea>' +
+            '<button type="button" id="updateCvBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">প্রিভিউ আপডেট করুন</button>' +
+            '</div>' +
+            '<div id="printableReceiptArea" class="rounded-2xl bg-white border border-slate-200 p-5 space-y-2">' +
+            '<h4 id="cvOutName" class="text-xl font-extrabold text-slate-900">আপনার নাম</h4>' +
+            '<p id="cvOutRole" class="text-xs font-bold text-emerald-700">Computer &amp; Studio Specialist</p>' +
+            '<p id="cvOutContact" class="text-xs text-slate-500">01XXXXXXXXX • info@kenzotools.local</p>' +
+            '<div class="pt-2 border-t text-sm text-slate-700 whitespace-pre-line" id="cvOutSummary">শিক্ষা ও দক্ষতার বিবরণ এখানে প্রদর্শিত হবে।</div>' +
+            '<button type="button" onclick="window.print()" class="mt-3 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">🖨️ প্রিন্ট করুন</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'card-studio' || mode === 'photo-sheet' || mode === 'image-lab' || mode === 'pdf-utility' || mode === 'card-designer') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+            '<div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">ছবি সিলেক্ট করুন (১ বা একাধিক ফাইল)</label><input id="studioFileInput" type="file" accept="image/*" multiple class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-slate-50" /></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">ক্যাপশন / টাইটেল</label><input id="studioCaptionInput" type="text" placeholder="Kenzo Studio Output" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-2">' +
+            '<button type="button" id="studioProcessBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold">প্রসেস ও প্রিভিউ তৈরি করুন</button>' +
+            '<button type="button" id="studioDownloadBtn" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold">PNG ডাউনলোড</button>' +
+            '</div>' +
+            '<div class="rounded-2xl bg-slate-100 border border-slate-200 p-3 overflow-auto flex justify-center"><canvas id="studioWorkCanvas" width="760" height="460" class="max-w-full rounded-xl bg-white shadow-xs"></canvas></div>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'signature-pad') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+            '<input id="sigTextInput" type="text" value="' + escapeHtml(tool.defaultText || '') + '" placeholder="নাম/স্বাক্ষর লিখলে ক্যানভাসে বসবে..." class="flex-1 min-w-48 rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+            '<button type="button" id="sigApplyTextBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">লেখা বসান</button>' +
+            '<button type="button" id="sigClearBtn" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">ক্লিয়ার</button>' +
+            '<button type="button" id="sigDownloadBtn" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">PNG ডাউনলোড</button>' +
+            '</div>' +
+            '<canvas id="sigPadCanvas" width="700" height="240" class="w-full rounded-2xl border-2 border-dashed border-emerald-400 bg-white touch-none"></canvas>' +
+            '</div>'
+          );
+        }
+
+        if (mode === 'portal-hub') {
+          const linksMap = {
+            'exam-result': [
+              { label: 'Education Board Result BD', url: 'https://eboardresults.com/v2/home' },
+              { label: 'Dhaka Education Board', url: 'https://dhakaeducationboard.gov.bd/' },
+            ],
+            'job-bd': [
+              { label: 'All Jobs BD Portal', url: 'https://alljobs.teletalk.com.bd/' },
+              { label: 'National Job Portal BD', url: 'https://jobs.gov.bd/' },
+            ],
+            'online-services': [
+              { label: 'Bangladesh National Portal', url: 'https://bangladesh.gov.bd/' },
+            ],
+            'airline': [{ label: 'Biman Bangladesh Airlines', url: 'https://www.biman-airlines.com/' }],
+            'visa': [{ label: 'Bangladesh e-Visa Portal', url: 'https://www.visa.gov.bd/' }],
+            'travel': [{ label: 'Bangladesh Railway E-Ticket', url: 'https://eticket.railway.gov.bd/' }],
+            'voter-list': [{ label: 'Bangladesh Election Commission', url: 'https://ecs.gov.bd/' }],
+            'bdris': [{ label: 'BDRIS Birth & Death Verification', url: 'https://everify.bdris.gov.bd/' }],
+            'bhata': [{ label: 'Department of Social Services', url: 'https://dss.gov.bd/' }],
+          };
+          const items = linksMap[tool.portalType] || [{ label: 'Bangladesh Portal', url: 'https://bangladesh.gov.bd/' }];
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">' +
+            '<p class="text-sm text-slate-700">' + escapeHtml(tool.desc) + '</p>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            items.map(function (it) {
+              return '<a href="' + escapeHtml(it.url) + '" target="_blank" rel="noopener noreferrer" class="rounded-2xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 p-4 font-bold text-sm text-emerald-900 flex items-center justify-between"><span>' + escapeHtml(it.label) + '</span><span>↗</span></a>';
+            }).join('') +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        // Default versatile document / calculator / converter workspace so EVERY tool works immediately
+        return (
+          '<div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+          '<input id="genDocTitle" type="text" value="' + escapeHtml(tool.name) + '" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />' +
+          '<input id="genDocParty" type="text" placeholder="আবেদনকারী / কাস্টমারের নাম ও ঠিকানা" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+          '</div>' +
+          '<textarea id="genDocBody" rows="6" placeholder="এখানে প্রয়োজনীয় তথ্য, নোট বা আবেদন/হিসাবের বিস্তারিত লিখুন..." class="w-full rounded-xl border border-slate-300 p-3 text-sm"></textarea>' +
+          '<div class="flex flex-wrap gap-2">' +
+          '<button type="button" id="genDocApplyBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ডকুমেন্ট আপডেট করুন</button>' +
+          '<button type="button" id="genDocCopyBtn" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">📋 টেক্সট কপি</button>' +
+          '<button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">🖨️ প্রিন্ট করুন</button>' +
+          '</div>' +
+          '<div id="printableReceiptArea" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">' +
+          '<h4 id="genDocPreviewTitle" class="text-base font-extrabold text-slate-900">' + escapeHtml(tool.name) + '</h4>' +
+          '<p id="genDocPreviewParty" class="text-xs font-semibold text-emerald-800"></p>' +
+          '<p id="genDocPreviewBody" class="text-sm text-slate-700 whitespace-pre-line"></p>' +
+          '</div>' +
+          '</div>'
+        );
+      }
+
+      function bindWorkspaceLogic(tool) {
+        const mode = tool.mode;
+
+        if (mode === 'tasbih') {
+          let count = 0;
+          const disp = document.getElementById('tasbihCountDisplay');
+          const plusBtn = document.getElementById('tasbihPlusBtn');
+          const resetBtn = document.getElementById('tasbihResetBtn');
+          const targetSel = document.getElementById('tasbihTarget');
+          if (plusBtn && disp) {
+            plusBtn.onclick = function () {
+              count += 1;
+              disp.textContent = toBnDigits(count);
+              const target = Number(targetSel?.value || 33);
+              if (count > 0 && count % target === 0) {
+                showToast('টার্গেট ' + toBnDigits(target) + ' পূর্ণ হয়েছে!');
+              }
+            };
+          }
+          if (resetBtn && disp) {
+            resetBtn.onclick = function () {
+              count = 0;
+              disp.textContent = '০';
+            };
+          }
+          return;
+        }
+
+        if (mode === 'voter-slip') {
+          const btn = document.getElementById('vsGenerateBtn');
+          if (btn) {
+            btn.onclick = function () {
+              const n = (document.getElementById('vsName') || {}).value;
+              const nid = (document.getElementById('vsNid') || {}).value;
+              const c = (document.getElementById('vsCenter') || {}).value;
+              const s = (document.getElementById('vsSerial') || {}).value;
+              if (n) document.getElementById('vsOutName').textContent = n;
+              if (nid) document.getElementById('vsOutNid').textContent = nid;
+              if (c) document.getElementById('vsOutCenter').textContent = c;
+              if (s) document.getElementById('vsOutSerial').textContent = s;
+              showToast('ভোটার স্লিপ আপডেট হয়েছে!');
+            };
+          }
+          return;
+        }
+
+        if (mode === 'voice-writer') {
+          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+          let rec = null;
+          const startBtn = document.getElementById('startVoiceBtn');
+          const stopBtn = document.getElementById('stopVoiceBtn');
+          const copyBtn = document.getElementById('copyVoiceBtn');
+          const clearBtn = document.getElementById('clearVoiceBtn');
+          const ta = document.getElementById('voiceTextarea');
+          const langSel = document.getElementById('voiceLangSelect');
+
+          if (startBtn && ta) {
+            startBtn.onclick = function () {
+              if (!SpeechRec) {
+                showToast('এই ব্রাউজারে Speech Recognition সাপোর্ট নেই; সরাসরি লিখে ব্যবহার করুন।', 'error');
+                return;
+              }
+              rec = new SpeechRec();
+              rec.lang = langSel?.value || 'bn-BD';
+              rec.interimResults = true;
+              rec.onresult = function (event) {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                  transcript += event.results[i][0].transcript;
+                }
+                ta.value = (ta.value ? ta.value + ' ' : '') + transcript;
+              };
+              rec.start();
+              showToast('ভয়েস টাইপিং শুরু হয়েছে...');
+            };
+          }
+          if (stopBtn) {
+            stopBtn.onclick = function () {
+              if (rec) {
+                try { rec.stop(); } catch (_) {}
+              }
+              showToast('ভয়েস টাইপিং বন্ধ করা হয়েছে।');
+            };
+          }
+          if (copyBtn && ta) copyBtn.onclick = function () { copyTextReliable(ta.value, 'টেক্সট কপি করা হয়েছে!'); };
+          if (clearBtn && ta) clearBtn.onclick = function () { ta.value = ''; };
+          return;
+        }
+
+        if (mode === 'bangla-font-converter') {
+          const bnToAscii = {
+            'অ': 'A', 'আ': 'Av', 'ই': 'B', 'ঈ': 'C', 'উ': 'D', 'ঊ': 'E', 'ঋ': 'F', 'এ': 'G', 'ঐ': 'H', 'ও': 'I', 'ঔ': 'J',
+            'ক': 'K', 'খ': 'L', 'গ': 'M', 'ঘ': 'N', 'ঙ': 'O', 'চ': 'P', 'ছ': 'Q', 'জ': 'R', 'ঝ': 'S', 'ঞ': 'T',
+            'ট': 'U', 'ঠ': 'V', 'ড': 'W', 'ঢ': 'X', 'ণ': 'Y', 'ত': 'Z', 'থ': '_', 'দ': '`', 'ধ': 'a', 'ন': 'b',
+            'প': 'c', 'ফ': 'd', 'ব': 'e', 'ভ': 'f', 'ম': 'g', 'য': 'h', 'র': 'i', 'ল': 'j', 'শ': 'k', 'ষ': 'l',
+            'স': 'm', 'হ': 'n', 'ড়': 'o', 'ঢ়': 'p', 'য়': 'q', 'ৎ': 'r', 'ং': 's', 'ঃ': 't', 'ঁ': 'u',
+            'া': 'v', 'ি': 'w', 'ী': 'x', 'ু': 'y', 'ূ': 'z', 'ৃ': 'R', 'ে': '[', 'ৈ': ']', 'ো': '‡', 'ৌ': 'Œ',
+            '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9',
+          };
+          const asciiToBn = {};
+          Object.keys(bnToAscii).forEach(function (k) {
+            if (!asciiToBn[bnToAscii[k]]) asciiToBn[bnToAscii[k]] = k;
+          });
+
+          const inp = document.getElementById('fontInputText');
+          const out = document.getElementById('fontOutputText');
+          const bBtn = document.getElementById('toBijoyBtn');
+          const uBtn = document.getElementById('toUnicodeBtn');
+          const cBtn = document.getElementById('copyFontOutBtn');
+
+          if (bBtn && inp && out) {
+            bBtn.onclick = function () {
+              const src = inp.value || '';
+              let res = '';
+              for (let i = 0; i < src.length; i++) {
+                const ch = src[i];
+                res += bnToAscii[ch] || ch;
+              }
+              out.value = res;
+              showToast('Unicode থেকে কনভার্ট সম্পন্ন হয়েছে!');
+            };
+          }
+          if (uBtn && inp && out) {
+            uBtn.onclick = function () {
+              const src = inp.value || '';
+              let res = '';
+              for (let i = 0; i < src.length; i++) {
+                const ch = src[i];
+                res += asciiToBn[ch] || ch;
+              }
+              out.value = res;
+              showToast('ASCII থেকে Unicode কনভার্ট সম্পন্ন হয়েছে!');
+            };
+          }
+          if (cBtn && out) cBtn.onclick = function () { copyTextReliable(out.value, 'ফন্ট আউটপুট কপি করা হয়েছে!'); };
+          return;
+        }
+
+        if (mode === 'age-calc') {
+          const dobEl = document.getElementById('dobInput');
+          const asOfEl = document.getElementById('asOfDateInput');
+          const btn = document.getElementById('calcAgeBtn');
+          const box = document.getElementById('ageResultBox');
+          if (asOfEl && !asOfEl.value) {
+            asOfEl.value = new Date().toISOString().slice(0, 10);
+          }
+          if (btn && dobEl && asOfEl && box) {
+            btn.onclick = function () {
+              if (!dobEl.value) {
+                showToast('দয়া করে জন্ম তারিখ সিলেক্ট করুন।', 'error');
+                return;
+              }
+              const d1 = new Date(dobEl.value + 'T00:00:00');
+              const d2 = new Date((asOfEl.value || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
+              if (d2 < d1) {
+                box.textContent = 'হিসাবের তারিখ জন্ম তারিখের আগে হতে পারে না।';
+                return;
+              }
+              let years = d2.getFullYear() - d1.getFullYear();
+              let months = d2.getMonth() - d1.getMonth();
+              let days = d2.getDate() - d1.getDate();
+              if (days < 0) {
+                months -= 1;
+                const prevMonthLastDay = new Date(d2.getFullYear(), d2.getMonth(), 0).getDate();
+                days += prevMonthLastDay;
+              }
+              if (months < 0) {
+                years -= 1;
+                months += 12;
+              }
+              box.textContent =
+                'বয়স: ' + toBnDigits(years) + ' বছর ' + toBnDigits(months) + ' মাস ' + toBnDigits(days) + ' দিন (' +
+                years + 'Y ' + months + 'M ' + days + 'D)';
+            };
+          }
+          return;
+        }
+
+        if (mode === 'currency-calc') {
+          const usdEl = document.getElementById('usdAmountInput');
+          const rateEl = document.getElementById('usdRateInput');
+          const outEl = document.getElementById('bdtOutputBox');
+          const recalc = function () {
+            const u = parseFloat(usdEl?.value || '0') || 0;
+            const r = parseFloat(rateEl?.value || '0') || 0;
+            if (outEl) outEl.textContent = '৳' + (u * r).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          };
+          recalc();
+          if (usdEl) usdEl.oninput = recalc;
+          if (rateEl) rateEl.oninput = recalc;
+          return;
+        }
+
+        if (mode === 'land-calc') {
+          const decEl = document.getElementById('landDecimalInput');
+          const shrEl = document.getElementById('landSharesInput');
+          const btn = document.getElementById('calcLandBtn');
+          const grid = document.getElementById('landResultGrid');
+          const calcLand = function () {
+            const totalDec = parseFloat(decEl?.value || '0') || 0;
+            const shares = Math.max(1, parseInt(shrEl?.value || '1', 10) || 1);
+            const perShare = totalDec / shares;
+            const sqft = perShare * 435.6;
+            const katha = sqft / 720;
+            const acre = perShare / 100;
+            if (grid) {
+              grid.innerHTML =
+                '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3"><div class="text-xs text-slate-600">শতাংশ</div><div class="text-base font-extrabold text-emerald-900 font-inter">' + perShare.toFixed(3) + '</div></div>' +
+                '<div class="rounded-xl bg-amber-50 border border-amber-200 p-3"><div class="text-xs text-slate-600">কাঠা (approx)</div><div class="text-base font-extrabold text-amber-900 font-inter">' + katha.toFixed(3) + '</div></div>' +
+                '<div class="rounded-xl bg-slate-100 border border-slate-200 p-3"><div class="text-xs text-slate-600">একর</div><div class="text-base font-extrabold text-slate-900 font-inter">' + acre.toFixed(4) + '</div></div>' +
+                '<div class="rounded-xl bg-teal-50 border border-teal-200 p-3"><div class="text-xs text-slate-600">বর্গফুট (Sq.Ft)</div><div class="text-base font-extrabold text-teal-900 font-inter">' + sqft.toFixed(1) + '</div></div>';
+            }
+          };
+          calcLand();
+          if (btn) btn.onclick = calcLand;
+          return;
+        }
+
+        if (mode === 'code-generator') {
+          const inp = document.getElementById('codeGenInput');
+          const btn = document.getElementById('codeGenBtn');
+          const dlBtn = document.getElementById('codeDownloadBtn');
+          const canvas = document.getElementById('codeGenCanvas');
+          const drawCode = function () {
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const val = (inp?.value || 'KENZO-TOOLS').trim() || 'KENZO-TOOLS';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+
+            if (tool.codeType === 'qr') {
+              // Deterministic 21x21 QR-style matrix visual + finder squares
+              const size = 21;
+              const cell = 6;
+              const startX = Math.floor((canvas.width - size * cell) / 2);
+              const startY = 24;
+              let hash = 2166136261;
+              for (let i = 0; i < val.length; i++) {
+                hash ^= val.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+              }
+              for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                  const inTopLeft = r < 7 && c < 7;
+                  const inTopRight = r < 7 && c >= size - 7;
+                  const inBotLeft = r >= size - 7 && c < 7;
+                  let fill = false;
+                  if (inTopLeft || inTopRight || inBotLeft) {
+                    const lr = inTopRight ? r : inBotLeft ? r - (size - 7) : r;
+                    const lc = inTopRight ? c - (size - 7) : c;
+                    fill = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+                  } else {
+                    fill = ((hash + r * 31 + c * 17) & 3) === 0;
+                  }
+                  if (fill) {
+                    ctx.fillRect(startX + c * cell, startY + r * cell, cell, cell);
+                  }
+                }
+              }
+              ctx.fillText(val, canvas.width / 2, canvas.height - 14);
+            } else {
+              // Barcode bars
+              let x = 36;
+              const top = 32;
+              const barH = 110;
+              for (let i = 0; i < val.length; i++) {
+                const code = val.charCodeAt(i);
+                for (let b = 0; b < 5; b++) {
+                  const w = ((code >> b) & 1) ? 4 : 2;
+                  if (b % 2 === 0) ctx.fillRect(x, top, w, barH);
+                  x += w + 2;
+                  if (x > canvas.width - 36) break;
+                }
+              }
+              ctx.fillText(val, canvas.width / 2, canvas.height - 16);
+            }
+          };
+          drawCode();
+          if (btn) btn.onclick = drawCode;
+          if (dlBtn && canvas) {
+            dlBtn.onclick = function () {
+              const a = document.createElement('a');
+              a.download = (tool.codeType || 'code') + '-kenzo.png';
+              a.href = canvas.toDataURL('image/png');
+              a.click();
+              showToast('PNG ডাউনলোড শুরু হয়েছে!');
+            };
+          }
+          return;
+        }
+
+        if (mode === 'billing-builder') {
+          let rows = [{ name: 'NID Print & Scan', qty: 1, price: 50 }];
+          const renderBill = function () {
+            const shop = (document.getElementById('billShopName') || {}).value || 'Kenzo Digital Studio';
+            const titleOut = document.getElementById('billTitleOut');
+            const rowsEl = document.getElementById('billRowsContainer');
+            const totEl = document.getElementById('billGrandTotal');
+            if (titleOut) titleOut.textContent = (tool.docType || 'Invoice') + ' — ' + shop;
+            let grand = 0;
+            if (rowsEl) {
+              rowsEl.innerHTML = rows.map(function (r, idx) {
+                const lineTot = r.qty * r.price;
+                grand += lineTot;
+                return '<div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-100"><span>' + (idx + 1) + '. ' + escapeHtml(r.name) + ' (' + r.qty + ' × ৳' + r.price + ')</span><strong class="font-inter">৳' + lineTot + '</strong></div>';
+              }).join('');
+            }
+            if (totEl) totEl.textContent = '৳' + grand;
+          };
+          renderBill();
+          const addBtn = document.getElementById('addBillRowBtn');
+          if (addBtn) {
+            addBtn.onclick = function () {
+              const name = ((document.getElementById('billItemName') || {}).value || '').trim();
+              const qty = Math.max(1, parseInt((document.getElementById('billItemQty') || {}).value || '1', 10) || 1);
+              const price = Math.max(0, parseFloat((document.getElementById('billItemPrice') || {}).value || '0') || 0);
+              if (!name) return;
+              rows.push({ name: name, qty: qty, price: price });
+              renderBill();
+            };
+          }
+          return;
+        }
+
+        if (mode === 'cv-builder') {
+          const btn = document.getElementById('updateCvBtn');
+          if (btn) {
+            btn.onclick = function () {
+              const n = (document.getElementById('cvName') || {}).value;
+              const r = (document.getElementById('cvRole') || {}).value;
+              const c = (document.getElementById('cvContact') || {}).value;
+              const s = (document.getElementById('cvSummary') || {}).value;
+              if (n) document.getElementById('cvOutName').textContent = n;
+              if (r) document.getElementById('cvOutRole').textContent = r;
+              if (c) document.getElementById('cvOutContact').textContent = c;
+              if (s) document.getElementById('cvOutSummary').textContent = s;
+              showToast('প্রিভিউ আপডেট হয়েছে!');
+            };
+          }
+          return;
+        }
+
+        if (mode === 'card-studio' || mode === 'photo-sheet' || mode === 'image-lab' || mode === 'pdf-utility' || mode === 'card-designer') {
+          const fileInp = document.getElementById('studioFileInput');
+          const capInp = document.getElementById('studioCaptionInput');
+          const procBtn = document.getElementById('studioProcessBtn');
+          const dlBtn = document.getElementById('studioDownloadBtn');
+          const canvas = document.getElementById('studioWorkCanvas');
+          let loadedImgs = [];
+
+          const drawCanvas = function () {
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 16px Hind Siliguri, sans-serif';
+            ctx.fillText(capInp?.value || tool.name, 20, 30);
+
+            if (!loadedImgs.length) {
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.setLineDash([6, 6]);
+              ctx.strokeRect(20, 48, canvas.width - 40, canvas.height - 70);
+              ctx.setLineDash([]);
+              ctx.fillStyle = '#64748b';
+              ctx.font = '14px Hind Siliguri, sans-serif';
+              ctx.fillText('ছবি সিলেক্ট করে "প্রসেস ও প্রিভিউ তৈরি করুন" বাটনে ক্লিক করুন।', 40, 90);
+              return;
+            }
+
+            const cols = Math.min(loadedImgs.length, 3);
+            const cellW = Math.floor((canvas.width - 40 - (cols - 1) * 12) / cols);
+            const cellH = canvas.height - 80;
+            loadedImgs.slice(0, 6).forEach(function (img, idx) {
+              const c = idx % cols;
+              const x = 20 + c * (cellW + 12);
+              const y = 52;
+              ctx.drawImage(img, x, y, cellW, cellH);
+              ctx.strokeStyle = '#059669';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x, y, cellW, cellH);
+            });
+          };
+
+          drawCanvas();
+
+          if (fileInp) {
+            fileInp.onchange = function () {
+              loadedImgs = [];
+              const files = Array.from(fileInp.files || []);
+              if (!files.length) return;
+              let done = 0;
+              files.forEach(function (f) {
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                  const img = new Image();
+                  img.onload = function () {
+                    loadedImgs.push(img);
+                    done += 1;
+                    if (done === files.length) drawCanvas();
+                  };
+                  img.src = ev.target.result;
+                };
+                reader.readAsDataURL(f);
+              });
+            };
+          }
+
+          if (procBtn) {
+            procBtn.onclick = function () {
+              drawCanvas();
+              showToast('প্রিভিউ প্রস্তুত হয়েছে!');
+            };
+          }
+
+          if (dlBtn && canvas) {
+            dlBtn.onclick = function () {
+              const a = document.createElement('a');
+              a.download = tool.id + '-kenzo.png';
+              a.href = canvas.toDataURL('image/png');
+              a.click();
+              showToast('PNG ফাইল ডাউনলোড শুরু হয়েছে!');
+            };
+          }
+          return;
+        }
+
+        if (mode === 'signature-pad') {
+          const canvas = document.getElementById('sigPadCanvas');
+          const txtInp = document.getElementById('sigTextInput');
+          const applyBtn = document.getElementById('sigApplyTextBtn');
+          const clrBtn = document.getElementById('sigClearBtn');
+          const dlBtn = document.getElementById('sigDownloadBtn');
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+
+          let drawing = false;
+          const getPos = function (e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+              x: ((clientX - rect.left) / rect.width) * canvas.width,
+              y: ((clientY - rect.top) / rect.height) * canvas.height,
+            };
+          };
+
+          canvas.onmousedown = function (e) { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+          canvas.onmousemove = function (e) { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+          window.addEventListener('mouseup', function () { drawing = false; });
+
+          canvas.addEventListener('touchstart', function (e) { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: false });
+          canvas.addEventListener('touchmove', function (e) { e.preventDefault(); if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }, { passive: false });
+          canvas.addEventListener('touchend', function () { drawing = false; });
+
+          if (applyBtn && txtInp) {
+            applyBtn.onclick = function () {
+              if (!txtInp.value.trim()) return;
+              ctx.fillStyle = '#0f172a';
+              ctx.font = 'italic bold 42px Hind Siliguri, sans-serif';
+              ctx.fillText(txtInp.value.trim(), 40, 130);
+            };
+          }
+          if (clrBtn) {
+            clrBtn.onclick = function () {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            };
+          }
+          if (dlBtn) {
+            dlBtn.onclick = function () {
+              const a = document.createElement('a');
+              a.download = 'signature-kenzo.png';
+              a.href = canvas.toDataURL('image/png');
+              a.click();
+              showToast('স্বাক্ষর PNG ডাউনলোড হয়েছে!');
+            };
+          }
+          return;
+        }
+
+        // Default document workspace bindings
+        const applyBtn = document.getElementById('genDocApplyBtn');
+        const copyBtn = document.getElementById('genDocCopyBtn');
+        if (applyBtn) {
+          applyBtn.onclick = function () {
+            document.getElementById('genDocPreviewTitle').textContent = (document.getElementById('genDocTitle') || {}).value || tool.name;
+            document.getElementById('genDocPreviewParty').textContent = (document.getElementById('genDocParty') || {}).value || '';
+            document.getElementById('genDocPreviewBody').textContent = (document.getElementById('genDocBody') || {}).value || '';
+            showToast('ডকুমেন্ট আপডেট হয়েছে!');
+          };
+        }
+        if (copyBtn) {
+          copyBtn.onclick = function () {
+            const bodyVal = (document.getElementById('genDocBody') || {}).value || '';
+            copyTextReliable(bodyVal, 'ডকুমেন্ট টেক্সট কপি করা হয়েছে!');
+          };
+        }
+      }
+
+      // -----------------------------------------------------------
+      // BOOTSTRAP INITIALIZATION
+      // -----------------------------------------------------------
+      function initApp() {
+        const yearEl = document.getElementById('footerYear');
+        if (yearEl) yearEl.textContent = toBnDigits(new Date().getFullYear());
+
+        updateLiveClockAndCalendars();
+        setInterval(updateLiveClockAndCalendars, 1000);
+
+        renderMarquee();
+        updateFavBadges();
+        updateCartBadges();
+        renderFavorites();
+        renderCategorizedTools('');
+        renderDigitalProductsGrid();
+
+        const searchInput = document.getElementById('toolSearchInput');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        if (searchInput) {
+          searchInput.addEventListener('input', function (e) {
+            const val = e.target.value || '';
+            if (clearBtn) clearBtn.classList.toggle('hidden', !val.trim());
+            renderCategorizedTools(val);
+          });
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp, { once: true });
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
