@@ -308,7 +308,7 @@
       <div class="flex flex-col lg:flex-row items-center justify-center gap-4">
         <div id="adsterra-300x250-slot" class="min-w-[300px] min-h-[250px] flex items-center justify-center overflow-hidden rounded-2xl bg-slate-50 border border-slate-100">
           <script>
-            window.atOptions = {
+            atOptions = {
               'key' : 'e69841f0205b30e01685cec2892e9cd1',
               'format' : 'iframe',
               'height' : 250,
@@ -1058,15 +1058,62 @@
       function buildWorkspaceHtml(tool) {
         const mode = tool.mode;
 
-        if (mode === 'tasbih') {
+        if (mode === 'card-studio' || mode === 'photo-sheet' || mode === 'image-lab' || mode === 'pdf-utility' || mode === 'card-designer' || mode === 'a4-editor') {
+          const isPhotoSheet = mode === 'photo-sheet';
+          const isCardMode = mode === 'card-studio' || mode === 'card-designer';
+          const isPdfMode = mode === 'pdf-utility';
+          const isA4Mode = mode === 'a4-editor';
+
           return (
-            '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center space-y-4">' +
-            '<div class="text-xs font-bold text-slate-500">টার্গেট কাউন্ট: <select id="tasbihTarget" class="border rounded-lg px-2 py-1 font-inter"><option value="33">33</option><option value="100">100</option><option value="1000">1000</option></select></div>' +
-            '<div id="tasbihCountDisplay" class="text-6xl font-extrabold text-emerald-700 font-inter">০</div>' +
-            '<div class="flex flex-wrap justify-center gap-3">' +
-            '<button type="button" id="tasbihPlusBtn" class="px-8 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-lg font-extrabold shadow-lg">+ কাউন্ট করুন</button>' +
-            '<button type="button" id="tasbihResetBtn" class="px-5 py-4 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold">রিসেট</button>' +
+            '<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+            '<div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">ছবি সিলেক্ট করুন (১ বা একাধিক ফাইল)</label><input id="studioFileInput" type="file" accept="image/*" multiple class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-slate-50" /></div>' +
+            '<div><label class="block text-xs font-bold text-slate-700 mb-1">ক্যাপশন / ডকুমেন্ট শিরোনাম</label><input id="studioCaptionInput" type="text" value="' + escapeHtml(tool.name) + '" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold" /></div>' +
             '</div>' +
+
+            (isA4Mode
+              ? '<div class="space-y-1"><label class="block text-xs font-bold text-slate-700">A4 পেজের টেক্সট / ডকুমেন্ট কন্টেন্ট</label><textarea id="studioA4Text" rows="5" placeholder="এখানে বাংলা বা ইংরেজি লেখা লিখুন — প্রিভিউ ও প্রিন্ট/PDF শটে যুক্ত হবে..." class="w-full rounded-xl border border-slate-300 p-3 text-sm"></textarea></div>'
+              : '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+                '<div><label class="block text-xs font-bold text-slate-700 mb-1">নোট / নাম / সাব-টাইটেল</label><input id="studioSubText" type="text" placeholder="যেমন: নাম, তারিখ বা কার্ডের বিবরণ..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></div>' +
+                '<div><label class="block text-xs font-bold text-slate-700 mb-1">লেআউট / ক্রপ মোড</label><select id="studioLayoutSel" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">' +
+                '<option value="auto">Auto Smart Grid</option>' +
+                '<option value="nid-pair">NID Front + Back Side-by-Side</option>' +
+                '<option value="passport-6">Passport 6-Copy Sheet</option>' +
+                '<option value="passport-12">Passport 12-Copy Sheet</option>' +
+                '<option value="stamp-8">Stamp / Small 8-Copy Sheet</option>' +
+                '<option value="crop-center">Center Crop / Zoom Fit</option>' +
+                '<option value="pdf-a4">A4 Document / PDF Sheet</option>' +
+                '</select></div>' +
+                '<div><label class="block text-xs font-bold text-slate-700 mb-1">Target Max Size (KB, ঐচ্ছিক)</label><input id="studioMaxKbInput" type="number" min="5" max="5000" placeholder="যেমন: 100" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-inter" /></div>' +
+                '</div>') +
+
+            '<div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">' +
+            '<div><label class="block font-bold text-slate-700 mb-1">Brightness (<span id="stBrightVal" class="font-inter">100</span>%)</label><input id="stBrightRange" type="range" min="50" max="160" value="' + (tool.labMode === 'enhance' || tool.sheetSize === 'passport-bright' ? '112' : '100') + '" class="w-full accent-emerald-600" /></div>' +
+            '<div><label class="block font-bold text-slate-700 mb-1">Contrast (<span id="stContrastVal" class="font-inter">100</span>%)</label><input id="stContrastRange" type="range" min="50" max="170" value="' + (tool.labMode === 'enhance' || tool.labMode === 'doc-scan' ? '122' : '100') + '" class="w-full accent-emerald-600" /></div>' +
+            '<div><label class="block font-bold text-slate-700 mb-1">Zoom / Crop (<span id="stZoomVal" class="font-inter">100</span>%)</label><input id="stZoomRange" type="range" min="100" max="180" value="' + (tool.labMode === 'crop' ? '125' : '100') + '" class="w-full accent-emerald-600" /></div>' +
+            '<div><label class="block font-bold text-slate-700 mb-1">Rotate (<span id="stRotVal" class="font-inter">0</span>°)</label><input id="stRotRange" type="range" min="-180" max="180" step="90" value="0" class="w-full accent-emerald-600" /></div>' +
+            '<div><label class="block font-bold text-slate-700 mb-1">Quality (<span id="stQualVal" class="font-inter">90</span>%)</label><input id="stQualRange" type="range" min="20" max="100" value="90" class="w-full accent-emerald-600" /></div>' +
+            '</div>' +
+
+            '<div class="flex flex-wrap items-center gap-2">' +
+            '<select id="stFormatSel" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold font-inter bg-white">' +
+            '<option value="image/png">PNG</option>' +
+            '<option value="image/jpeg">JPG</option>' +
+            '<option value="image/webp">WEBP</option>' +
+            '</select>' +
+            '<button type="button" id="studioProcessBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold">✓ প্রসেস ও আপডেট</button>' +
+            '<button type="button" id="studioDownloadBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold">⬇ ইমেজ ডাউনলোড</button>' +
+            '<button type="button" id="studioExportPdfBtn" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs sm:text-sm font-bold">📄 PDF / Print View</button>' +
+            '<button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold">🖨️ প্রিন্ট</button>' +
+            '<span id="stOutputSizeBadge" class="text-xs font-bold font-inter text-slate-600 ml-auto">Size: --</span>' +
+            '</div>' +
+
+            '<div id="printableReceiptArea" class="rounded-2xl bg-slate-100 border border-slate-200 p-3 overflow-auto flex justify-center">' +
+            '<canvas id="studioWorkCanvas" width="794" height="560" class="max-w-full rounded-xl bg-white shadow-xs"></canvas>' +
+            '</div>' +
+            (isPhotoSheet || isCardMode || isPdfMode
+              ? '<p class="text-xs text-slate-500">টিপস: "PDF / Print View" বা "🖨️ প্রিন্ট" ক্লিক করলে Save as PDF অপশন দিয়ে সরাসরি PDF সেভ করতে পারবেন, এবং "⬇ ইমেজ ডাউনলোড" দিয়ে PNG/JPG/WEBP নিতে পারবেন।</p>'
+              : '') +
             '</div>'
           );
         }
@@ -1667,15 +1714,24 @@
           const renderDb = function (q) {
             const term = String(q || '').toLowerCase();
             const filtered = records.filter(function (r) {
-              return r.name.toLowerCase().indexOf(term) !== -1 || r.phone.toLowerCase().indexOf(term) !== -1 || r.code.toLowerCase().indexOf(term) !== -1;
+              return (
+                String(r.name || '').toLowerCase().indexOf(term) !== -1 ||
+                String(r.phone || '').toLowerCase().indexOf(term) !== -1 ||
+                String(r.code || '').toLowerCase().indexOf(term) !== -1
+              );
             });
             if (!listEl) return;
             if (!filtered.length) {
-              listEl.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">কোনো রেকর্ড পাওয়া যায়নি। নতুন রেকর্ড সেভ করুন।</div>';
+              listEl.innerHTML = '<div class="text-xs text-slate-500 py-4 text-center">কোনো রেকর্ড পাওয়া যায়নি।</div>';
               return;
             }
             listEl.innerHTML = filtered.map(function (r, idx) {
-              return '<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between text-xs"><div><strong>' + escapeHtml(r.name) + '</strong> • ' + escapeHtml(r.phone) + ' • <span class="font-inter font-bold text-emerald-700">' + escapeHtml(r.code) + '</span></div><button type="button" data-del-idx="' + idx + '" class="db-del-btn text-rose-600 font-bold">✕</button></div>';
+              return (
+                '<div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs">' +
+                '<div><strong class="text-slate-900">' + escapeHtml(r.name) + '</strong> • <span class="font-inter">' + escapeHtml(r.phone) + '</span> • <span class="font-inter font-bold text-emerald-700">' + escapeHtml(r.code) + '</span></div>' +
+                '<button type="button" data-del-idx="' + idx + '" class="db-del-btn px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">✕</button>' +
+                '</div>'
+              );
             }).join('');
             listEl.querySelectorAll('.db-del-btn').forEach(function (b) {
               b.onclick = function () {
@@ -1704,259 +1760,297 @@
           return;
         }
 
-        if (mode === 'text-formatter') {
-          const rawEl = document.getElementById('waRawInput');
-          const outEl = document.getElementById('waFormattedOut');
-          const copyBtn = document.getElementById('waCopyBtn');
-          document.querySelectorAll('.wa-fmt-btn').forEach(function (btn) {
-            btn.onclick = function () {
-              const txt = (rawEl?.value || '').trim();
-              if (!txt || !outEl) return;
-              const type = btn.getAttribute('data-wa-fmt');
-              if (type === 'bold') outEl.value = '*' + txt + '*';
-              else if (type === 'italic') outEl.value = '_' + txt + '_';
-              else if (type === 'strike') outEl.value = '~' + txt + '~';
-              else if (type === 'mono') outEl.value = '```' + txt + '```';
-              else outEl.value = txt.split('\n').map(function (l) { return '• ' + l; }).join('\n');
-            };
-          });
-          if (copyBtn && outEl) copyBtn.onclick = function () { copyTextReliable(outEl.value, 'ফরম্যাটেড টেক্সট কপি হয়েছে!'); };
-          return;
-        }
+        if (mode === 'card-studio' || mode === 'photo-sheet' || mode === 'image-lab' || mode === 'pdf-utility' || mode === 'card-designer' || mode === 'a4-editor') {
+          const fileInp = document.getElementById('studioFileInput');
+          const capInp = document.getElementById('studioCaptionInput');
+          const subInp = document.getElementById('studioSubText');
+          const a4Inp = document.getElementById('studioA4Text');
+          const layoutSel = document.getElementById('studioLayoutSel');
+          const maxKbInp = document.getElementById('studioMaxKbInput');
+          const brightRange = document.getElementById('stBrightRange');
+          const contrastRange = document.getElementById('stContrastRange');
+          const zoomRange = document.getElementById('stZoomRange');
+          const rotRange = document.getElementById('stRotRange');
+          const qualRange = document.getElementById('stQualRange');
+          const formatSel = document.getElementById('stFormatSel');
+          const sizeBadge = document.getElementById('stOutputSizeBadge');
+          const procBtn = document.getElementById('studioProcessBtn');
+          const dlBtn = document.getElementById('studioDownloadBtn');
+          const pdfBtn = document.getElementById('studioExportPdfBtn');
+          const canvas = document.getElementById('studioWorkCanvas');
+          let loadedImgs = [];
 
-        if (mode === 'excel-sheet') {
-          let rows = [{ item: 'Sample Entry', amount: 100 }];
-          const wrap = document.getElementById('xlTableWrap');
-          const totEl = document.getElementById('xlTotalDisplay');
-          const renderXl = function () {
-            let sum = 0;
-            if (wrap) {
-              wrap.innerHTML =
-                '<table class="w-full text-xs border-collapse border border-slate-200">' +
-                '<thead><tr class="bg-slate-100"><th class="border p-2 text-left">#</th><th class="border p-2 text-left">বিবরণ</th><th class="border p-2 text-right">পরিমাণ</th></tr></thead>' +
-                '<tbody>' +
-                rows.map(function (r, idx) {
-                  sum += r.amount;
-                  return '<tr><td class="border p-2 font-inter">' + (idx + 1) + '</td><td class="border p-2">' + escapeHtml(r.item) + '</td><td class="border p-2 text-right font-inter font-bold">' + r.amount + '</td></tr>';
-                }).join('') +
-                '</tbody></table>';
+          if (layoutSel) {
+            if (tool.preset === 'nid-join') layoutSel.value = 'nid-pair';
+            else if (tool.sheetSize === 'passport' || tool.sheetSize === 'passport-bright' || tool.preset === 'passport-pdf') layoutSel.value = 'passport-6';
+            else if (tool.sheetSize === 'studio-4r' || tool.sheetSize === 'print-mix') layoutSel.value = 'passport-12';
+            else if (tool.labMode === 'crop' || tool.sheetSize === 'visa') layoutSel.value = 'crop-center';
+            else if (mode === 'pdf-utility' || tool.preset === 'card-pdf') layoutSel.value = 'pdf-a4';
+          }
+
+          function drawCroppedImage(ctx, img, dx, dy, dw, dh, zoomFactor, rotDeg) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(dx, dy, dw, dh);
+            ctx.clip();
+
+            const cx = dx + dw / 2;
+            const cy = dy + dh / 2;
+            ctx.translate(cx, cy);
+            if (rotDeg) ctx.rotate((rotDeg * Math.PI) / 180);
+
+            const imgRatio = img.width / (img.height || 1);
+            const boxRatio = dw / (dh || 1);
+            let drawW = dw;
+            let drawH = dh;
+            if (imgRatio > boxRatio) {
+              drawW = dh * imgRatio;
+              drawH = dh;
+            } else {
+              drawW = dw;
+              drawH = dw / imgRatio;
             }
-            if (totEl) totEl.textContent = 'Total: ' + sum;
-          };
-          renderXl();
-          const addBtn = document.getElementById('xlAddRowBtn');
-          if (addBtn) {
-            addBtn.onclick = function () {
-              const it = ((document.getElementById('xlItemInput') || {}).value || '').trim();
-              const am = parseFloat((document.getElementById('xlAmountInput') || {}).value || '0') || 0;
-              if (!it) return;
-              rows.push({ item: it, amount: am });
-              renderXl();
-            };
+            const z = Math.max(1, zoomFactor || 1);
+            drawW *= z;
+            drawH *= z;
+            ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.restore();
           }
-          const csvBtn = document.getElementById('xlExportCsvBtn');
-          if (csvBtn) {
-            csvBtn.onclick = function () {
-              const csv = 'No,Item,Amount\n' + rows.map(function (r, i) { return (i + 1) + ',"' + r.item.replace(/"/g, '""') + '",' + r.amount; }).join('\n');
-              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(blob);
-              a.download = 'kenzo-sheet.csv';
-              a.click();
-              showToast('CSV ফাইল ডাউনলোড হয়েছে!');
-            };
-          }
-          return;
-        }
 
-        if (mode === 'height-weight-calc') {
-          const ftEl = document.getElementById('hwFeet');
-          const inEl = document.getElementById('hwInches');
-          const hOut = document.getElementById('hwHeightOut');
-          const kgEl = document.getElementById('hwKg');
-          const wOut = document.getElementById('hwWeightOut');
-          const calcHw = function () {
-            const ft = parseFloat(ftEl?.value || '0') || 0;
-            const inc = parseFloat(inEl?.value || '0') || 0;
-            const totalIn = ft * 12 + inc;
-            const cm = totalIn * 2.54;
-            if (hOut) hOut.textContent = cm.toFixed(2) + ' cm | ' + (cm / 100).toFixed(2) + ' m';
-            const kg = parseFloat(kgEl?.value || '0') || 0;
-            if (wOut) wOut.textContent = (kg * 2.20462).toFixed(2) + ' lbs | ' + (kg / 37.324).toFixed(2) + ' মণ';
-          };
-          calcHw();
-          if (ftEl) ftEl.oninput = calcHw;
-          if (inEl) inEl.oninput = calcHw;
-          if (kgEl) kgEl.oninput = calcHw;
-          return;
-        }
-
-        if (mode === 'omr-gen') {
-          const titleInp = document.getElementById('omrTitleInp');
-          const countSel = document.getElementById('omrCountSel');
-          const headOut = document.getElementById('omrHeaderOut');
-          const gridOut = document.getElementById('omrGridOut');
-          const renderOmr = function () {
-            if (headOut && titleInp) headOut.textContent = titleInp.value || 'OMR Sheet';
-            const n = Number(countSel?.value || 20);
-            if (gridOut) {
-              let html = '';
-              for (let i = 1; i <= n; i++) {
-                html += '<div class="border border-slate-200 rounded-lg px-2 py-1 flex items-center justify-between"><strong>' + i + '.</strong><span>(A) (B) (C) (D)</span></div>';
+          function getCompressedDataUrl(mime, baseQuality, maxKb) {
+            let q = Math.max(0.1, Math.min(1, baseQuality));
+            if (mime === 'image/png') {
+              return canvas.toDataURL('image/png');
+            }
+            let url = canvas.toDataURL(mime, q);
+            const targetBytes = maxKb && maxKb > 0 ? maxKb * 1024 : 0;
+            if (targetBytes > 0) {
+              let attempts = 0;
+              while (attempts < 8 && ((url.length - 22) * 0.75) > targetBytes && q > 0.15) {
+                q = Math.max(0.15, q - 0.1);
+                url = canvas.toDataURL(mime, q);
+                attempts++;
               }
-              gridOut.innerHTML = html;
             }
-          };
-          renderOmr();
-          if (titleInp) titleInp.oninput = renderOmr;
-          if (countSel) countSel.onchange = renderOmr;
-          return;
-        }
-
-        if (mode === 'photocopy-calc') {
-          const pEl = document.getElementById('pcPages');
-          const sEl = document.getElementById('pcSets');
-          const rEl = document.getElementById('pcRate');
-          const out = document.getElementById('pcTotalOut');
-          const calcPc = function () {
-            const p = Math.max(0, parseInt(pEl?.value || '0', 10) || 0);
-            const s = Math.max(0, parseInt(sEl?.value || '0', 10) || 0);
-            const r = Math.max(0, parseFloat(rEl?.value || '0') || 0);
-            const totPages = p * s;
-            if (out) out.textContent = 'মোট পৃষ্ঠা: ' + totPages + ' | সর্বমোট হিসাব: ' + (totPages * r).toFixed(2);
-          };
-          calcPc();
-          if (pEl) pEl.oninput = calcPc;
-          if (sEl) sEl.oninput = calcPc;
-          if (rEl) rEl.oninput = calcPc;
-          return;
-        }
-
-        if (mode === 'question-maker') {
-          const examInp = document.getElementById('qmExamName');
-          const qInp = document.getElementById('qmQuestionInp');
-          const addBtn = document.getElementById('qmAddBtn');
-          const titleOut = document.getElementById('qmTitleOut');
-          const listOut = document.getElementById('qmListOut');
-          if (examInp && titleOut) examInp.oninput = function () { titleOut.textContent = examInp.value; };
-          if (addBtn && qInp && listOut) {
-            addBtn.onclick = function () {
-              const txt = qInp.value.trim();
-              if (!txt) return;
-              const li = document.createElement('li');
-              li.textContent = txt;
-              listOut.appendChild(li);
-              qInp.value = '';
-            };
+            return url;
           }
-          return;
-        }
 
-        if (mode === 'routine-maker') {
-          const addBtn = document.getElementById('rtAddBtn');
-          const rowsOut = document.getElementById('rtRowsOut');
-          if (addBtn && rowsOut) {
-            addBtn.onclick = function () {
-              const day = (document.getElementById('rtDaySel') || {}).value || '';
-              const time = (document.getElementById('rtTimeInp') || {}).value || '';
-              const sub = ((document.getElementById('rtSubInp') || {}).value || '').trim();
-              if (!sub) return;
-              const div = document.createElement('div');
-              div.className = 'flex justify-between border-b py-1.5';
-              div.innerHTML = '<strong>' + escapeHtml(day) + '</strong><span class="font-inter">' + escapeHtml(time) + '</span><span>' + escapeHtml(sub) + '</span>';
-              rowsOut.appendChild(div);
-            };
-          }
-          return;
-        }
+          const drawCanvas = function () {
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const bVal = Number(brightRange?.value || 100);
+            const cVal = Number(contrastRange?.value || 100);
+            const zVal = Number(zoomRange?.value || 100) / 100;
+            const rVal = Number(rotRange?.value || 0);
+            const qVal = Number(qualRange?.value || 90) / 100;
+            const mime = formatSel?.value || 'image/png';
+            const layoutMode = layoutSel?.value || 'auto';
+            const titleText = (capInp?.value || tool.name || 'Kenzo Studio').trim();
+            const subText = (subInp?.value || '').trim();
+            const a4Text = (a4Inp?.value || '').trim();
 
-        if (mode === 'salary-calc') {
-          const bEl = document.getElementById('salBasic');
-          const boEl = document.getElementById('salBonus');
-          const dEl = document.getElementById('salDeduct');
-          const out = document.getElementById('salSummaryOut');
-          const calcSal = function () {
-            const net = (parseFloat(bEl?.value || '0') || 0) + (parseFloat(boEl?.value || '0') || 0) - (parseFloat(dEl?.value || '0') || 0);
-            if (out) out.textContent = 'Net Payable Salary: ৳' + net.toLocaleString('en-US');
-          };
-          calcSal();
-          if (bEl) bEl.oninput = calcSal;
-          if (boEl) boEl.oninput = calcSal;
-          if (dEl) dEl.oninput = calcSal;
-          return;
-        }
+            if (document.getElementById('stBrightVal')) document.getElementById('stBrightVal').textContent = String(bVal);
+            if (document.getElementById('stContrastVal')) document.getElementById('stContrastVal').textContent = String(cVal);
+            if (document.getElementById('stZoomVal')) document.getElementById('stZoomVal').textContent = String(Math.round(zVal * 100));
+            if (document.getElementById('stRotVal')) document.getElementById('stRotVal').textContent = String(rVal);
+            if (document.getElementById('stQualVal')) document.getElementById('stQualVal').textContent = String(Math.round(qVal * 100));
 
-        if (mode === 'calendar-view' || mode === 'date-converter' || mode === 'date-words') {
-          const inp = document.getElementById('convDateInput');
-          const btn = document.getElementById('convDateBtn');
-          const out = document.getElementById('convDateResult');
-          if (inp && !inp.value) inp.value = new Date().toISOString().slice(0, 10);
-          const renderConv = function () {
-            const d = inp?.value ? new Date(inp.value + 'T12:00:00') : new Date();
-            const bn = getBanglaCalendarInfo(d).formatted;
-            const hj = getHijriCalendarInfo(d);
-            const enStr = EN_WEEKDAYS[d.getDay()] + ', ' + d.getDate() + ' ' + EN_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-            if (out) {
-              out.innerHTML =
-                '<div>English: <span class="font-inter text-emerald-800">' + escapeHtml(enStr) + '</span></div>' +
-                '<div>বাংলা: <span class="text-emerald-800">' + escapeHtml(bn) + '</span></div>' +
-                '<div>হিজরি: <span class="text-amber-800">' + escapeHtml(hj) + '</span></div>';
+            ctx.save();
+            ctx.filter = 'none';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Header bar on sheet
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 16px Hind Siliguri, Inter, sans-serif';
+            ctx.fillText(titleText, 24, 30);
+            if (subText) {
+              ctx.fillStyle = '#059669';
+              ctx.font = '600 13px Hind Siliguri, Inter, sans-serif';
+              ctx.fillText(subText, 24, 50);
             }
-          };
-          renderConv();
-          if (btn) btn.onclick = renderConv;
-          return;
-        }
 
-        if (mode === 'lang-converter' || mode === 'translator-tool') {
-          const inEl = document.getElementById('langConvIn');
-          const outEl = document.getElementById('langConvOut');
-          const runBtn = document.getElementById('langConvRunBtn');
-          const copyBtn = document.getElementById('langConvCopyBtn');
-          const charMap = {
-            'অ': 'o', 'আ': 'a', 'ই': 'i', 'ঈ': 'ee', 'উ': 'u', 'ঊ': 'oo', 'এ': 'e', 'ঐ': 'oi', 'ও': 'o', 'ঔ': 'ou',
-            'ক': 'k', 'খ': 'kh', 'গ': 'g', 'ঘ': 'gh', 'চ': 'ch', 'ছ': 'chh', 'জ': 'j', 'ঝ': 'jh', 'ট': 't', 'ঠ': 'th',
-            'ড': 'd', 'ঢ': 'dh', 'ত': 't', 'থ': 'th', 'দ': 'd', 'ধ': 'dh', 'ন': 'n', 'প': 'p', 'ফ': 'ph', 'ব': 'b',
-            'ভ': 'bh', 'ম': 'm', 'য': 'j', 'র': 'r', 'ল': 'l', 'শ': 'sh', 'ষ': 'sh', 'স': 's', 'হ': 'h', 'া': 'a',
-            'ি': 'i', 'ী': 'ee', 'ু': 'u', 'ূ': 'oo', 'ে': 'e', 'ৈ': 'oi', 'ো': 'o', 'ৌ': 'ou', 'ং': 'ng',
-          };
-          if (runBtn && inEl && outEl) {
-            runBtn.onclick = function () {
-              const src = inEl.value || '';
-              let res = '';
-              for (let i = 0; i < src.length; i++) {
-                res += charMap[src[i]] || src[i];
-              }
-              outEl.value = res;
-              showToast('রূপান্তর সম্পন্ন হয়েছে!');
-            };
-          }
-          if (copyBtn && outEl) copyBtn.onclick = function () { copyTextReliable(outEl.value, 'টেক্সট কপি হয়েছে!'); };
-          return;
-        }
+            const topOffset = subText ? 64 : 46;
 
-        if (mode === 'code-scanner') {
-          const inp = document.getElementById('scanImgInput');
-          const box = document.getElementById('scanResultBox');
-          if (inp && box) {
-            inp.onchange = async function () {
-              const file = inp.files && inp.files[0];
-              if (!file) return;
-              if ('BarcodeDetector' in window) {
-                try {
-                  const detector = new window.BarcodeDetector();
-                  const bmp = await createImageBitmap(file);
-                  const codes = await detector.detect(bmp);
-                  if (codes && codes.length) {
-                    box.textContent = 'স্ক্যান রেজাল্ট: ' + codes.map(function (c) { return c.rawValue; }).join(' | ');
+            if (mode === 'a4-editor' && a4Text) {
+              ctx.fillStyle = '#1e293b';
+              ctx.font = '15px Hind Siliguri, Inter, sans-serif';
+              const lines = a4Text.split('\n');
+              let yLine = topOffset + 22;
+              lines.forEach(function (line) {
+                const words = line.split(' ');
+                let current = '';
+                for (let w = 0; w < words.length; w++) {
+                  const test = current ? current + ' ' + words[w] : words[w];
+                  if (ctx.measureText(test).width > canvas.width - 56 && current) {
+                    ctx.fillText(current, 28, yLine);
+                    current = words[w];
+                    yLine += 24;
                   } else {
-                    box.textContent = 'ছবিতে কোনো স্পষ্ট QR বা Barcode শনাক্ত হয়নি।';
+                    current = test;
                   }
-                } catch (_) {
-                  box.textContent = 'ফাইল লোড হয়েছে: ' + file.name;
                 }
+                if (current) {
+                  ctx.fillText(current, 28, yLine);
+                  yLine += 24;
+                }
+              });
+            }
+
+            if (!loadedImgs.length) {
+              if (!(mode === 'a4-editor' && a4Text)) {
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.setLineDash([6, 6]);
+                ctx.strokeRect(24, topOffset, canvas.width - 48, canvas.height - topOffset - 24);
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#475569';
+                ctx.font = '600 14px Hind Siliguri, Inter, sans-serif';
+                ctx.fillText('উপরের "ছবি সিলেক্ট করুন" থেকে এক বা একাধিক ছবি দিন — সাথে সাথে লেআউট তৈরি হবে।', 44, topOffset + 42);
+              }
+              ctx.restore();
+            } else {
+              ctx.filter = 'brightness(' + bVal + '%) contrast(' + cVal + '%)';
+
+              if (layoutMode === 'nid-pair') {
+                const gap = 18;
+                const boxW = Math.floor((canvas.width - 48 - gap) / 2);
+                const boxH = Math.min(260, canvas.height - topOffset - 40);
+                for (let i = 0; i < 2; i++) {
+                  const img = loadedImgs[i] || loadedImgs[0];
+                  const bx = 24 + i * (boxW + gap);
+                  drawCroppedImage(ctx, img, bx, topOffset + 10, boxW, boxH, zVal, rVal);
+                  ctx.strokeStyle = '#0f172a';
+                  ctx.lineWidth = 1.5;
+                  ctx.strokeRect(bx, topOffset + 10, boxW, boxH);
+                }
+              } else if (layoutMode === 'passport-6' || layoutMode === 'passport-12' || layoutMode === 'stamp-8') {
+                const cols = layoutMode === 'passport-12' || layoutMode === 'stamp-8' ? 4 : 3;
+                const rows = layoutMode === 'passport-12' ? 3 : 2;
+                const totalSlots = cols * rows;
+                const gapX = 16;
+                const gapY = 16;
+                const slotW = Math.floor((canvas.width - 48 - (cols - 1) * gapX) / cols);
+                const slotH = Math.floor((canvas.height - topOffset - 32 - (rows - 1) * gapY) / rows);
+                for (let s = 0; s < totalSlots; s++) {
+                  const r = Math.floor(s / cols);
+                  const c = s % cols;
+                  const sx = 24 + c * (slotW + gapX);
+                  const sy = topOffset + 8 + r * (slotH + gapY);
+                  const img = loadedImgs[s % loadedImgs.length];
+                  drawCroppedImage(ctx, img, sx, sy, slotW, slotH, Math.max(1.15, zVal), rVal);
+                  ctx.strokeStyle = '#94a3b8';
+                  ctx.lineWidth = 1;
+                  ctx.strokeRect(sx, sy, slotW, slotH);
+                }
+              } else if (layoutMode === 'crop-center') {
+                const img = loadedImgs[0];
+                const boxW = canvas.width - 80;
+                const boxH = canvas.height - topOffset - 36;
+                drawCroppedImage(ctx, img, 40, topOffset + 8, boxW, boxH, Math.max(1.1, zVal), rVal);
+                ctx.strokeStyle = '#059669';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(40, topOffset + 8, boxW, boxH);
               } else {
-                box.textContent = 'ফাইল নির্বাচিত হয়েছে (' + file.name + ') — এই ব্রাউজারে নেটিভ BarcodeDetector সাপোর্ট সীমিত।';
+                const count = Math.min(loadedImgs.length, 4);
+                const cols = count === 1 ? 1 : 2;
+                const rows = Math.ceil(count / cols);
+                const gap = 14;
+                const cellW = Math.floor((canvas.width - 48 - (cols - 1) * gap) / cols);
+                const cellH = Math.floor((canvas.height - topOffset - 32 - (rows - 1) * gap) / rows);
+                for (let idx = 0; idx < count; idx++) {
+                  const r = Math.floor(idx / cols);
+                  const c = idx % cols;
+                  const x = 24 + c * (cellW + gap);
+                  const y = topOffset + 8 + r * (cellH + gap);
+                  drawCroppedImage(ctx, loadedImgs[idx], x, y, cellW, cellH, zVal, rVal);
+                  ctx.strokeStyle = '#059669';
+                  ctx.lineWidth = 1.5;
+                  ctx.strokeRect(x, y, cellW, cellH);
+                }
+              }
+              ctx.restore();
+            }
+
+            try {
+              const maxKb = parseFloat(maxKbInp?.value || '0') || 0;
+              const outUrl = getCompressedDataUrl(mime, qVal, maxKb);
+              const approxBytes = Math.round((outUrl.length - 22) * 0.75);
+              if (sizeBadge) sizeBadge.textContent = 'Size: ~' + (approxBytes / 1024).toFixed(1) + ' KB';
+            } catch (_) {}
+          };
+
+          drawCanvas();
+
+          [brightRange, contrastRange, zoomRange, rotRange, qualRange, formatSel, capInp, subInp, a4Inp, layoutSel, maxKbInp].forEach(function (el) {
+            if (el) {
+              el.addEventListener('input', drawCanvas);
+              el.addEventListener('change', drawCanvas);
+            }
+          });
+
+          if (fileInp) {
+            fileInp.onchange = function () {
+              loadedImgs = [];
+              const files = Array.from(fileInp.files || []);
+              if (!files.length) {
+                drawCanvas();
+                return;
+              }
+              let done = 0;
+              files.forEach(function (f) {
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                  const img = new Image();
+                  img.onload = function () {
+                    loadedImgs.push(img);
+                    done += 1;
+                    if (done === files.length) {
+                      drawCanvas();
+                      showToast(done + 'টি ছবি লেআউটে লোড হয়েছে!');
+                    }
+                  };
+                  img.src = ev.target.result;
+                };
+                reader.readAsDataURL(f);
+              });
+            };
+          }
+
+          if (procBtn) {
+            procBtn.onclick = function () {
+              drawCanvas();
+              showToast('লেআউট ও প্রসেসিং আপডেট হয়েছে!');
+            };
+          }
+
+          if (dlBtn && canvas) {
+            dlBtn.onclick = function () {
+              drawCanvas();
+              const mime = formatSel?.value || 'image/png';
+              const qVal = Number(qualRange?.value || 90) / 100;
+              const maxKb = parseFloat(maxKbInp?.value || '0') || 0;
+              const ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+              const a = document.createElement('a');
+              a.download = tool.id + '-kenzo.' + ext;
+              a.href = getCompressedDataUrl(mime, qVal, maxKb);
+              a.click();
+              showToast(ext.toUpperCase() + ' ফাইল ডাউনলোড শুরু হয়েছে!');
+            };
+          }
+
+          if (pdfBtn && canvas) {
+            pdfBtn.onclick = function () {
+              drawCanvas();
+              const imgData = canvas.toDataURL('image/png');
+              const printWin = window.open('', '_blank');
+              if (printWin) {
+                printWin.document.write(
+                  '<!DOCTYPE html><html><head><title>' + escapeHtml(tool.name) + ' - PDF</title><style>@page{size:A4 portrait;margin:10mm;}body{margin:0;display:flex;align-items:center;justify-content:center;background:#fff;}img{max-width:100%;height:auto;}</style></head><body><img src="' + imgData + '" onload="window.print();"/></body></html>'
+                );
+                printWin.document.close();
+                showToast('PDF / Print উইন্ডো ওপেন হয়েছে — Save as PDF সিলেক্ট করুন।');
+              } else {
+                window.print();
               }
             };
           }
