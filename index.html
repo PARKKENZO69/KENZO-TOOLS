@@ -1402,6 +1402,30 @@
           );
         }
 
+        if (mode === 'tasbih') {
+          return (
+            '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center space-y-5">' +
+            '<div class="flex items-center justify-center gap-2 text-xs font-bold text-slate-600">' +
+            '<label for="tasbihTarget">টার্গেট নির্বাচন:</label>' +
+            '<select id="tasbihTarget" class="rounded-xl border border-slate-300 px-3 py-1.5 font-inter bg-slate-50">' +
+            '<option value="33">33 বার</option>' +
+            '<option value="99">99 বার</option>' +
+            '<option value="100">100 বার</option>' +
+            '<option value="500">500 বার</option>' +
+            '</select>' +
+            '</div>' +
+            '<div class="mx-auto w-44 h-44 rounded-full bg-gradient-to-br from-emerald-600 to-teal-800 text-white flex flex-col items-center justify-center shadow-xl border-4 border-emerald-200">' +
+            '<span class="text-xs uppercase tracking-wider text-emerald-200">গণনা</span>' +
+            '<span id="tasbihCountDisplay" class="text-5xl font-extrabold mt-1">০</span>' +
+            '</div>' +
+            '<div class="flex items-center justify-center gap-3">' +
+            '<button type="button" id="tasbihPlusBtn" class="px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-base font-extrabold shadow-md transition">+ গণনা করুন</button>' +
+            '<button type="button" id="tasbihResetBtn" class="px-5 py-3.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold transition">রিসেট</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
         if (mode === 'browser-info') {
           return (
             '<div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-2 text-sm">' +
@@ -2059,17 +2083,13 @@
           if (pdfBtn && canvas) {
             pdfBtn.onclick = function () {
               drawCanvas();
-              const imgData = canvas.toDataURL('image/png');
-              const printWin = window.open('', '_blank');
-              if (printWin) {
-                printWin.document.write(
-                  '<!DOCTYPE html><html><head><title>' + escapeHtml(tool.name) + ' - PDF</title><style>@page{size:A4 portrait;margin:10mm;}body{margin:0;display:flex;align-items:center;justify-content:center;background:#fff;}img{max-width:100%;height:auto;}</style></head><body><img src="' + imgData + '" onload="window.print();"/></body></html>'
-                );
-                printWin.document.close();
-                showToast('PDF / Print উইন্ডো ওপেন হয়েছে — Save as PDF সিলেক্ট করুন।');
-              } else {
-                window.print();
-              }
+              const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+              const pdfBlob = createSinglePagePdfBlob(jpegDataUrl, canvas.width, canvas.height);
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(pdfBlob);
+              a.download = tool.id + '-kenzo.pdf';
+              a.click();
+              showToast('সরাসরি PDF ফাইল ডাউনলোড হয়েছে!');
             };
           }
           return;
@@ -2100,21 +2120,343 @@
           return;
         }
 
-        if (mode === 'voter-slip') {
-          const btn = document.getElementById('vsGenerateBtn');
-          if (btn) {
+        if (mode === 'text-formatter') {
+          const rawIn = document.getElementById('waRawInput');
+          const fmtOut = document.getElementById('waFormattedOut');
+          const copyBtn = document.getElementById('waCopyBtn');
+          document.querySelectorAll('.wa-fmt-btn').forEach(function (btn) {
             btn.onclick = function () {
-              const n = (document.getElementById('vsName') || {}).value;
-              const nid = (document.getElementById('vsNid') || {}).value;
-              const c = (document.getElementById('vsCenter') || {}).value;
-              const s = (document.getElementById('vsSerial') || {}).value;
-              if (n) document.getElementById('vsOutName').textContent = n;
-              if (nid) document.getElementById('vsOutNid').textContent = nid;
-              if (c) document.getElementById('vsOutCenter').textContent = c;
-              if (s) document.getElementById('vsOutSerial').textContent = s;
-              showToast('ভোটার স্লিপ আপডেট হয়েছে!');
+              const txt = (rawIn?.value || '').trim();
+              if (!txt || !fmtOut) return;
+              const type = btn.getAttribute('data-wa-fmt');
+              if (type === 'bold') fmtOut.value = '*' + txt + '*';
+              else if (type === 'italic') fmtOut.value = '_' + txt + '_';
+              else if (type === 'strike') fmtOut.value = '~' + txt + '~';
+              else if (type === 'mono') fmtOut.value = '```' + txt + '```';
+              else if (type === 'bullets') {
+                fmtOut.value = txt.split('\n').map(function (l) { return l.trim() ? '• ' + l.trim() : ''; }).filter(Boolean).join('\n');
+              }
+            };
+          });
+          if (copyBtn && fmtOut) {
+            copyBtn.onclick = function () { copyTextReliable(fmtOut.value, 'ফরম্যাটেড টেক্সট কপি হয়েছে!'); };
+          }
+          return;
+        }
+
+        if (mode === 'excel-sheet') {
+          const xlRows = [{ item: 'Sample Entry 1', amount: 500 }];
+          const wrap = document.getElementById('xlTableWrap');
+          const totEl = document.getElementById('xlTotalDisplay');
+          const addBtn = document.getElementById('xlAddRowBtn');
+          const csvBtn = document.getElementById('xlExportCsvBtn');
+
+          const renderSheet = function () {
+            let sum = 0;
+            if (wrap) {
+              wrap.innerHTML =
+                '<table class="w-full text-xs border-collapse border border-slate-200">' +
+                '<thead><tr class="bg-slate-100"><th class="border p-2 text-left">#</th><th class="border p-2 text-left">বিবরণ</th><th class="border p-2 text-right">পরিমাণ</th><th class="border p-2 text-center">অ্যাকশন</th></tr></thead>' +
+                '<tbody>' +
+                xlRows.map(function (r, idx) {
+                  sum += Number(r.amount) || 0;
+                  return '<tr><td class="border p-2 font-inter">' + (idx + 1) + '</td><td class="border p-2">' + escapeHtml(r.item) + '</td><td class="border p-2 text-right font-inter font-bold">' + r.amount + '</td><td class="border p-2 text-center"><button type="button" data-xl-del="' + idx + '" class="xl-del text-rose-600 font-bold">✕</button></td></tr>';
+                }).join('') +
+                '</tbody></table>';
+              wrap.querySelectorAll('.xl-del').forEach(function (b) {
+                b.onclick = function () {
+                  xlRows.splice(Number(b.getAttribute('data-xl-del')), 1);
+                  renderSheet();
+                };
+              });
+            }
+            if (totEl) totEl.textContent = 'Total: ' + sum.toLocaleString('en-US');
+          };
+          renderSheet();
+
+          if (addBtn) {
+            addBtn.onclick = function () {
+              const item = ((document.getElementById('xlItemInput') || {}).value || '').trim();
+              const amount = parseFloat((document.getElementById('xlAmountInput') || {}).value || '0') || 0;
+              if (!item) return;
+              xlRows.push({ item: item, amount: amount });
+              renderSheet();
             };
           }
+          if (csvBtn) {
+            csvBtn.onclick = function () {
+              const csv = ['SL,Item,Amount'].concat(xlRows.map(function (r, i) {
+                return (i + 1) + ',"' + String(r.item).replace(/"/g, '""') + '",' + r.amount;
+              })).join('\n');
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'kenzo-sheet.csv';
+              a.click();
+              showToast('CSV ফাইল ডাউনলোড হয়েছে!');
+            };
+          }
+          return;
+        }
+
+        if (mode === 'height-weight-calc') {
+          const ftEl = document.getElementById('hwFeet');
+          const inEl = document.getElementById('hwInches');
+          const kgEl = document.getElementById('hwKg');
+          const hOut = document.getElementById('hwHeightOut');
+          const wOut = document.getElementById('hwWeightOut');
+          const updateHw = function () {
+            const ft = parseFloat(ftEl?.value || '0') || 0;
+            const inc = parseFloat(inEl?.value || '0') || 0;
+            const totalIn = ft * 12 + inc;
+            const cm = totalIn * 2.54;
+            const m = cm / 100;
+            if (hOut) hOut.textContent = cm.toFixed(2) + ' cm | ' + m.toFixed(2) + ' m';
+
+            const kg = parseFloat(kgEl?.value || '0') || 0;
+            const lbs = kg * 2.20462;
+            const maund = kg / 37.3242;
+            if (wOut) wOut.textContent = lbs.toFixed(2) + ' lbs | ' + maund.toFixed(2) + ' মণ';
+          };
+          updateHw();
+          [ftEl, inEl, kgEl].forEach(function (el) { if (el) el.oninput = updateHw; });
+          return;
+        }
+
+        if (mode === 'omr-gen') {
+          const titleInp = document.getElementById('omrTitleInp');
+          const countSel = document.getElementById('omrCountSel');
+          const headerOut = document.getElementById('omrHeaderOut');
+          const gridOut = document.getElementById('omrGridOut');
+          const renderOmr = function () {
+            if (headerOut && titleInp) headerOut.textContent = titleInp.value || 'Kenzo Model Test OMR Sheet';
+            const total = Number(countSel?.value || 20);
+            if (gridOut) {
+              let html = '';
+              for (let q = 1; q <= total; q++) {
+                html += '<div class="flex items-center justify-between border border-slate-200 rounded-lg px-2 py-1"><strong>' + String(q).padStart(2, '0') + '.</strong><span class="tracking-widest">Ⓐ Ⓑ Ⓒ Ⓓ</span></div>';
+              }
+              gridOut.innerHTML = html;
+            }
+          };
+          renderOmr();
+          if (titleInp) titleInp.oninput = renderOmr;
+          if (countSel) countSel.onchange = renderOmr;
+          return;
+        }
+
+        if (mode === 'photocopy-calc') {
+          const pEl = document.getElementById('pcPages');
+          const sEl = document.getElementById('pcSets');
+          const rEl = document.getElementById('pcRate');
+          const outEl = document.getElementById('pcTotalOut');
+          const calcPc = function () {
+            const pages = Math.max(0, parseFloat(pEl?.value || '0') || 0);
+            const sets = Math.max(0, parseFloat(sEl?.value || '0') || 0);
+            const rate = Math.max(0, parseFloat(rEl?.value || '0') || 0);
+            const totalPages = pages * sets;
+            const bill = totalPages * rate;
+            if (outEl) outEl.textContent = 'মোট পৃষ্ঠা: ' + totalPages + ' | সর্বমোট হিসাব: ৳' + bill.toFixed(2);
+          };
+          calcPc();
+          [pEl, sEl, rEl].forEach(function (el) { if (el) el.oninput = calcPc; });
+          return;
+        }
+
+        if (mode === 'question-maker') {
+          const exInp = document.getElementById('qmExamName');
+          const qInp = document.getElementById('qmQuestionInp');
+          const addBtn = document.getElementById('qmAddBtn');
+          const titleOut = document.getElementById('qmTitleOut');
+          const listOut = document.getElementById('qmListOut');
+          if (exInp && titleOut) exInp.oninput = function () { titleOut.textContent = exInp.value; };
+          if (addBtn && qInp && listOut) {
+            addBtn.onclick = function () {
+              const val = qInp.value.trim();
+              if (!val) return;
+              const li = document.createElement('li');
+              li.textContent = val;
+              listOut.appendChild(li);
+              qInp.value = '';
+            };
+          }
+          return;
+        }
+
+        if (mode === 'routine-maker') {
+          const daySel = document.getElementById('rtDaySel');
+          const timeInp = document.getElementById('rtTimeInp');
+          const subInp = document.getElementById('rtSubInp');
+          const addBtn = document.getElementById('rtAddBtn');
+          const rowsOut = document.getElementById('rtRowsOut');
+          if (addBtn && rowsOut) {
+            addBtn.onclick = function () {
+              const sub = (subInp?.value || '').trim();
+              if (!sub) return;
+              const row = document.createElement('div');
+              row.className = 'flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2';
+              row.innerHTML = '<strong>' + escapeHtml(daySel?.value || '') + '</strong><span class="font-inter text-xs">' + escapeHtml(timeInp?.value || '') + '</span><span class="font-bold text-emerald-800">' + escapeHtml(sub) + '</span>';
+              rowsOut.appendChild(row);
+              if (subInp) subInp.value = '';
+            };
+          }
+          return;
+        }
+
+        if (mode === 'salary-calc') {
+          const nameEl = document.getElementById('salEmpName');
+          const basicEl = document.getElementById('salBasic');
+          const bonusEl = document.getElementById('salBonus');
+          const dedEl = document.getElementById('salDeduct');
+          const outEl = document.getElementById('salSummaryOut');
+          const calcSal = function () {
+            const name = (nameEl?.value || 'স্টাফ').trim();
+            const net = (parseFloat(basicEl?.value || '0') || 0) + (parseFloat(bonusEl?.value || '0') || 0) - (parseFloat(dedEl?.value || '0') || 0);
+            if (outEl) outEl.textContent = name + ' — Net Payable Salary: ৳' + net.toLocaleString('en-US');
+          };
+          calcSal();
+          [nameEl, basicEl, bonusEl, dedEl].forEach(function (el) { if (el) el.oninput = calcSal; });
+          return;
+        }
+
+        if (mode === 'calendar-view' || mode === 'date-converter' || mode === 'date-words') {
+          const inp = document.getElementById('convDateInput');
+          const btn = document.getElementById('convDateBtn');
+          const res = document.getElementById('convDateResult');
+          if (inp && !inp.value) inp.value = new Date().toISOString().slice(0, 10);
+          const convertDate = function () {
+            const d = inp?.value ? new Date(inp.value + 'T12:00:00') : new Date();
+            const enStr = BN_WEEKDAYS[d.getDay()] + ', ' + d.getDate() + ' ' + EN_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+            const bnStr = getBanglaCalendarInfo(d).formatted;
+            const hjStr = getHijriCalendarInfo(d);
+            if (res) {
+              res.innerHTML =
+                '<div>📅 ইংরেজি: ' + escapeHtml(enStr) + '</div>' +
+                '<div class="text-emerald-800">🌿 বাংলা: ' + escapeHtml(bnStr) + '</div>' +
+                '<div class="text-amber-800">🌙 হিজরি: ' + escapeHtml(hjStr) + '</div>';
+            }
+          };
+          convertDate();
+          if (btn) btn.onclick = convertDate;
+          return;
+        }
+
+        if (mode === 'lang-converter' || mode === 'translator-tool') {
+          const inp = document.getElementById('langConvIn');
+          const out = document.getElementById('langConvOut');
+          const runBtn = document.getElementById('langConvRunBtn');
+          const copyBtn = document.getElementById('langConvCopyBtn');
+          const mapBnEn = {
+            'অ': 'o', 'আ': 'a', 'ই': 'i', 'ঈ': 'ee', 'উ': 'u', 'ঊ': 'oo', 'এ': 'e', 'ঐ': 'oi', 'ও': 'o', 'ঔ': 'ou',
+            'ক': 'k', 'খ': 'kh', 'গ': 'g', 'ঘ': 'gh', 'চ': 'ch', 'ছ': 'chh', 'জ': 'j', 'ঝ': 'jh', 'ট': 't', 'ঠ': 'th',
+            'ড': 'd', 'ঢ': 'dh', 'ত': 't', 'থ': 'th', 'দ': 'd', 'ধ': 'dh', 'ন': 'n', 'প': 'p', 'ফ': 'ph', 'ব': 'b',
+            'ভ': 'bh', 'ম': 'm', 'য': 'j', 'র': 'r', 'ল': 'l', 'শ': 'sh', 'ষ': 'sh', 'স': 's', 'হ': 'h', 'া': 'a',
+            'ি': 'i', 'ী': 'ee', 'ু': 'u', 'ূ': 'oo', 'ে': 'e', 'ৈ': 'oi', 'ো': 'o', 'ৌ': 'ou', 'ং': 'ng',
+          };
+          if (runBtn && inp && out) {
+            runBtn.onclick = function () {
+              const txt = inp.value || '';
+              let converted = '';
+              for (let i = 0; i < txt.length; i++) {
+                converted += mapBnEn[txt[i]] || txt[i];
+              }
+              out.value = converted;
+              showToast('রূপান্তর সম্পন্ন হয়েছে!');
+            };
+          }
+          if (copyBtn && out) copyBtn.onclick = function () { copyTextReliable(out.value, 'কপি করা হয়েছে!'); };
+          return;
+        }
+
+        if (mode === 'code-scanner') {
+          const fileInp = document.getElementById('scanImgInput');
+          const resBox = document.getElementById('scanResultBox');
+          if (fileInp && resBox) {
+            fileInp.onchange = async function () {
+              const file = fileInp.files && fileInp.files[0];
+              if (!file) return;
+              const imgUrl = URL.createObjectURL(file);
+              if ('BarcodeDetector' in window) {
+                try {
+                  const detector = new window.BarcodeDetector();
+                  const bmp = await createImageBitmap(file);
+                  const codes = await detector.detect(bmp);
+                  if (codes.length) {
+                    const found = codes.map(function (c) { return c.rawValue; }).join(' | ');
+                    resBox.innerHTML = '<div class="space-y-2"><div class="text-emerald-800">স্ক্যান ফলাফল: ' + escapeHtml(found) + '</div><button type="button" onclick="window.__kenzoCopyHelper(\'' + escapeQuotes(found) + '\')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">📋 কপি করুন</button></div>';
+                    return;
+                  }
+                } catch (_) {}
+              }
+              resBox.innerHTML =
+                '<div class="space-y-2">' +
+                '<img src="' + imgUrl + '" alt="Scanned preview" class="max-h-40 rounded-xl border" />' +
+                '<div class="text-xs text-slate-600">ছবি লোড হয়েছে। কোড ম্যানুয়ালি যাচাই বা নোট রাখতে নিচে লিখুন:</div>' +
+                '<input id="manualScanNote" type="text" placeholder="ডিকোডকৃত কোড / টেক্সট নোট..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />' +
+                '</div>';
+            };
+          }
+          return;
+        }
+        if (mode === 'lang-converter' || mode === 'translator-tool') {
+          const inp = document.getElementById('langConvIn');
+          const out = document.getElementById('langConvOut');
+          const runBtn = document.getElementById('langConvRunBtn');
+          const copyBtn = document.getElementById('langConvCopyBtn');
+          const mapBnEn = {
+            'অ': 'o', 'আ': 'a', 'ই': 'i', 'ঈ': 'ee', 'উ': 'u', 'ঊ': 'oo', 'এ': 'e', 'ঐ': 'oi', 'ও': 'o', 'ঔ': 'ou',
+            'ক': 'k', 'খ': 'kh', 'গ': 'g', 'ঘ': 'gh', 'চ': 'ch', 'ছ': 'chh', 'জ': 'j', 'ঝ': 'jh', 'ট': 't', 'ঠ': 'th',
+            'ড': 'd', 'ঢ': 'dh', 'ত': 't', 'থ': 'th', 'দ': 'd', 'ধ': 'dh', 'ন': 'n', 'প': 'p', 'ফ': 'ph', 'ব': 'b',
+            'ভ': 'bh', 'ম': 'm', 'য': 'j', 'র': 'r', 'ল': 'l', 'শ': 'sh', 'ষ': 'sh', 'স': 's', 'হ': 'h', 'া': 'a',
+            'ি': 'i', 'ী': 'ee', 'ু': 'u', 'ূ': 'oo', 'ে': 'e', 'ৈ': 'oi', 'ো': 'o', 'ৌ': 'ou', 'ং': 'ng',
+          };
+          const dictPhrase = {
+            'hello': 'হ্যালো / ওহে',
+            'thank you': 'ধন্যবাদ',
+            'how are you': 'আপনি কেমন আছেন?',
+            'good morning': 'শুভ সকাল',
+            'application': 'আবেদনপত্র',
+            'name': 'নাম',
+            'father name': 'পিতার নাম',
+            'mother name': 'মাতার নাম',
+            'address': 'ঠিকানা',
+            'date of birth': 'জন্ম তারিখ',
+            'আমি ভালো আছি': 'I am fine',
+            'ধন্যবাদ': 'Thank you',
+            'শুভ সকাল': 'Good morning',
+          };
+          if (runBtn && inp && out) {
+            runBtn.onclick = function () {
+              const txt = (inp.value || '').trim();
+              const lower = txt.toLowerCase();
+              if (dictPhrase[lower]) {
+                out.value = dictPhrase[lower];
+                showToast('অনুবাদ সম্পন্ন হয়েছে!');
+                return;
+              }
+              if (tool.convMode === 'phonetic') {
+                let res = txt
+                  .replace(/ami/gi, 'আমি')
+                  .replace(/tumi/gi, 'তুমি')
+                  .replace(/bangladesh/gi, 'বাংলাদেশ')
+                  .replace(/dhonnobad/gi, 'ধন্যবাদ')
+                  .replace(/bhalo/gi, 'ভালো')
+                  .replace(/kemon/gi, 'কেমন')
+                  .replace(/achen/gi, 'আছেন')
+                  .replace(/nam/gi, 'নাম');
+                out.value = res;
+                showToast('ফোনেটিক রূপান্তর সম্পন্ন হয়েছে!');
+                return;
+              }
+              let converted = '';
+              for (let i = 0; i < txt.length; i++) {
+                converted += mapBnEn[txt[i]] || txt[i];
+              }
+              out.value = converted;
+              showToast('রূপান্তর সম্পন্ন হয়েছে!');
+            };
+          }
+          if (copyBtn && out) copyBtn.onclick = function () { copyTextReliable(out.value, 'কপি করা হয়েছে!'); };
           return;
         }
 
@@ -2415,127 +2757,6 @@
           return;
         }
 
-        if (mode === 'card-studio' || mode === 'photo-sheet' || mode === 'image-lab' || mode === 'pdf-utility' || mode === 'card-designer') {
-          const fileInp = document.getElementById('studioFileInput');
-          const capInp = document.getElementById('studioCaptionInput');
-          const brightRange = document.getElementById('stBrightRange');
-          const contrastRange = document.getElementById('stContrastRange');
-          const qualRange = document.getElementById('stQualRange');
-          const formatSel = document.getElementById('stFormatSel');
-          const sizeBadge = document.getElementById('stOutputSizeBadge');
-          const procBtn = document.getElementById('studioProcessBtn');
-          const dlBtn = document.getElementById('studioDownloadBtn');
-          const canvas = document.getElementById('studioWorkCanvas');
-          let loadedImgs = [];
-
-          const drawCanvas = function () {
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            const bVal = Number(brightRange?.value || 100);
-            const cVal = Number(contrastRange?.value || 100);
-            const qVal = Number(qualRange?.value || 90) / 100;
-            const mime = formatSel?.value || 'image/png';
-
-            const bSpan = document.getElementById('stBrightVal');
-            const cSpan = document.getElementById('stContrastVal');
-            const qSpan = document.getElementById('stQualVal');
-            if (bSpan) bSpan.textContent = String(bVal);
-            if (cSpan) cSpan.textContent = String(cVal);
-            if (qSpan) qSpan.textContent = String(Math.round(qVal * 100));
-
-            ctx.save();
-            ctx.filter = 'none';
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 16px Hind Siliguri, sans-serif';
-            ctx.fillText(capInp?.value || tool.name, 20, 30);
-
-            if (!loadedImgs.length) {
-              ctx.strokeStyle = '#cbd5e1';
-              ctx.setLineDash([6, 6]);
-              ctx.strokeRect(20, 48, canvas.width - 40, canvas.height - 70);
-              ctx.setLineDash([]);
-              ctx.fillStyle = '#64748b';
-              ctx.font = '14px Hind Siliguri, sans-serif';
-              ctx.fillText('ছবি সিলেক্ট করে "প্রসেস ও প্রিভিউ তৈরি করুন" বাটনে ক্লিক করুন।', 40, 90);
-              ctx.restore();
-              return;
-            }
-
-            ctx.filter = 'brightness(' + bVal + '%) contrast(' + cVal + '%)';
-            const cols = Math.min(loadedImgs.length, 3);
-            const cellW = Math.floor((canvas.width - 40 - (cols - 1) * 12) / cols);
-            const cellH = canvas.height - 80;
-            loadedImgs.slice(0, 6).forEach(function (img, idx) {
-              const c = idx % cols;
-              const x = 20 + c * (cellW + 12);
-              const y = 52;
-              ctx.drawImage(img, x, y, cellW, cellH);
-              ctx.strokeStyle = '#059669';
-              ctx.lineWidth = 2;
-              ctx.strokeRect(x, y, cellW, cellH);
-            });
-            ctx.restore();
-
-            try {
-              const dataUrl = canvas.toDataURL(mime, qVal);
-              const approxBytes = Math.round((dataUrl.length - 22) * 0.75);
-              if (sizeBadge) sizeBadge.textContent = 'Estimated Size: ' + (approxBytes / 1024).toFixed(1) + ' KB';
-            } catch (_) {}
-          };
-
-          drawCanvas();
-
-          [brightRange, contrastRange, qualRange, formatSel, capInp].forEach(function (el) {
-            if (el) el.addEventListener('input', drawCanvas);
-          });
-
-          if (fileInp) {
-            fileInp.onchange = function () {
-              loadedImgs = [];
-              const files = Array.from(fileInp.files || []);
-              if (!files.length) return;
-              let done = 0;
-              files.forEach(function (f) {
-                const reader = new FileReader();
-                reader.onload = function (ev) {
-                  const img = new Image();
-                  img.onload = function () {
-                    loadedImgs.push(img);
-                    done += 1;
-                    if (done === files.length) drawCanvas();
-                  };
-                  img.src = ev.target.result;
-                };
-                reader.readAsDataURL(f);
-              });
-            };
-          }
-
-          if (procBtn) {
-            procBtn.onclick = function () {
-              drawCanvas();
-              showToast('প্রিভিউ প্রস্তুত হয়েছে!');
-            };
-          }
-
-          if (dlBtn && canvas) {
-            dlBtn.onclick = function () {
-              const mime = formatSel?.value || 'image/png';
-              const qVal = Number(qualRange?.value || 90) / 100;
-              const ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
-              const a = document.createElement('a');
-              a.download = tool.id + '-kenzo.' + ext;
-              a.href = canvas.toDataURL(mime, qVal);
-              a.click();
-              showToast(ext.toUpperCase() + ' ফাইল ডাউনলোড শুরু হয়েছে!');
-            };
-          }
-          return;
-        }
-
         if (mode === 'signature-pad') {
           const canvas = document.getElementById('sigPadCanvas');
           const txtInp = document.getElementById('sigTextInput');
@@ -2612,6 +2833,67 @@
             copyTextReliable(bodyVal, 'ডকুমেন্ট টেক্সট কপি করা হয়েছে!');
           };
         }
+      }
+
+      // Client-Side Binary PDF Generator (embeds JPEG canvas directly into valid .pdf Blob)
+      function createSinglePagePdfBlob(jpegDataUrl, imgW, imgH) {
+        const base64 = jpegDataUrl.split(',')[1] || '';
+        const binStr = atob(base64);
+        const imgBytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+          imgBytes[i] = binStr.charCodeAt(i);
+        }
+
+        const pageW = 595;
+        const pageH = 842;
+        const margin = 28;
+        const maxW = pageW - margin * 2;
+        const maxH = pageH - margin * 2;
+        const scale = Math.min(maxW / imgW, maxH / imgH);
+        const drawW = (imgW * scale).toFixed(2);
+        const drawH = (imgH * scale).toFixed(2);
+        const drawX = ((pageW - Number(drawW)) / 2).toFixed(2);
+        const drawY = (pageH - margin - Number(drawH)).toFixed(2);
+
+        const contentStream = 'q\n' + drawW + ' 0 0 ' + drawH + ' ' + drawX + ' ' + drawY + ' cm\n/Im0 Do\nQ\n';
+
+        const enc = new TextEncoder();
+        const chunks = [];
+        const offsets = [0];
+        let byteLen = 0;
+
+        function pushStr(s) {
+          const b = enc.encode(s);
+          chunks.push(b);
+          byteLen += b.length;
+        }
+        function pushBytes(u8) {
+          chunks.push(u8);
+          byteLen += u8.length;
+        }
+
+        pushStr('%PDF-1.4\n');
+        offsets.push(byteLen);
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        offsets.push(byteLen);
+        pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+        offsets.push(byteLen);
+        pushStr('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+        offsets.push(byteLen);
+        pushStr('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + imgW + ' /Height ' + imgH + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + imgBytes.length + ' >>\nstream\n');
+        pushBytes(imgBytes);
+        pushStr('\nendstream\nendobj\n');
+        offsets.push(byteLen);
+        pushStr('5 0 obj\n<< /Length ' + contentStream.length + ' >>\nstream\n' + contentStream + 'endstream\nendobj\n');
+
+        const xrefStart = byteLen;
+        pushStr('xref\n0 6\n0000000000 65535 f \n');
+        for (let idx = 1; idx <= 5; idx++) {
+          pushStr(String(offsets[idx]).padStart(10, '0') + ' 00000 n \n');
+        }
+        pushStr('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF');
+
+        return new Blob(chunks, { type: 'application/pdf' });
       }
 
       // -----------------------------------------------------------
